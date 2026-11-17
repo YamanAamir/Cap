@@ -629,14 +629,16 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, changeCurrentEmbl
                 { name: 'Node Guld', icon: NodeGold },
                 { name: 'Sport Guld', icon: SportGold },
                 { name: 'Teater Guld', icon: TeaterGold },
-                { name: 'STX New Guld Simli Guld', icon: StxGoldDiamant },
-                { name: 'STX New Guld Guld', icon: StxGold },
-                { name: 'HTX New Guld Simli Guld', icon: HtxGoldDiam },
-                { name: 'HTX New Guld Guld', icon: HtxGold },
-                { name: 'HHX New Guld Simli Guld', icon: HhxGoldDiamant },
-                { name: 'HHX New Guld Guld', icon: HhxGold },
-                { name: 'HF New Guld Simli Guld', icon: HfGoldDiamant },
-                { name: 'HF New Guld Guld', icon: HfGold },
+                { name: 'STX Smykke Simli Guld', icon: StxGoldDiamant },
+                { name: 'STX Smykke Guld', icon: StxGold },
+                { name: 'HTX Smykke Simli Guld', icon: HtxGoldDiam },
+                { name: 'HTX Smykke Guld', icon: HtxGold },
+                { name: 'HHX Smykke Simli Guld', icon: HhxGoldDiamant },
+                { name: 'HHX Smykke Guld', icon: HhxGold },
+                { name: 'HF Smykke Simli Guld', icon: HfGoldDiamant },
+                { name: 'HF Smykke Guld', icon: HfGold },
+                { name: 'GUX Smykke Simli Guld', icon: GuxGoldDiamant },
+                { name: 'GUX Smykke Guld', icon: GuxGold },
             ].filter(Boolean),
 
             Sølv: [
@@ -677,14 +679,16 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, changeCurrentEmbl
                 { name: 'Node Sølv', icon: NodeSilver },
                 { name: 'Sport Sølv', icon: SportSilver },
                 { name: 'Teater Sølv', icon: TeaterSilver },
-                { name: 'STX New Sølv Simli Sølv', icon: StxSilverDiamant },
-                { name: 'STX New Sølv Sølv', icon: StxSilver },
-                { name: 'HTX New Sølv Simli Sølv', icon: HtxSilverDiamant },
-                { name: 'HTX New Sølv Sølv', icon: HtxSilver },
-                { name: 'HHX New Sølv Simli Sølv', icon: HhxSilverDiamant },
-                { name: 'HHX New Sølv Sølv', icon: HhxSilver },
-                { name: 'HF New Sølv Simli Sølv', icon: HfSilverDiamant },
-                { name: 'HF New Sølv Sølv', icon: HfSilver },
+                { name: 'STX Smykke Simli Sølv', icon: StxSilverDiamant },
+                { name: 'STX Smykke Sølv', icon: StxSilver },
+                { name: 'HTX Smykke Simli Sølv', icon: HtxSilverDiamant },
+                { name: 'HTX Smykke Sølv', icon: HtxSilver },
+                { name: 'HHX Smykke Simli Sølv', icon: HhxSilverDiamant },
+                { name: 'HHX Smykke Sølv', icon: HhxSilver },
+                { name: 'HF Smykke Simli Sølv', icon: HfSilverDiamant },
+                { name: 'HF Smykke Sølv', icon: HfSilver },
+                { name: 'GUX Smykke Simli Sølv', icon: GuxSilverDiamant },
+                { name: 'GUX Smykke Sølv', icon: GuxSilver },
             ].filter(Boolean)
         },
 
@@ -885,17 +889,30 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, changeCurrentEmbl
 
     useEffect(() => {
         if (!selectedType) return;
-        const mapPulseForPostMessage = (typeStr) => {
+        const mapEmblemForPostMessage = (typeStr) => {
             if (typeof typeStr !== 'string') return typeStr;
             if (typeStr === 'Pulse Guld') return 'Pulse Guld Guld';
             if (typeStr === 'Pulse Simli Guld') return 'Pulse Guld Simli Guld';
             if (typeStr === 'Pulse Sølv') return 'Pulse Sølv Sølv';
             if (typeStr === 'Pulse Simli Sølv') return 'Pulse Sølv Simli Sølv';
+
+            const smykkeMatch = typeStr.match(/^(?:(Extra))?([A-Za-z]+)\s+Smykke\s+(Simli\s+)?(Guld|Sølv)$/);
+            if (smykkeMatch) {
+                const extra = smykkeMatch[1] ? 'Extra' : '';
+                const prog = smykkeMatch[2];
+                const isSimli = !!smykkeMatch[3];
+                const metal = smykkeMatch[4];
+                if (isSimli) {
+                    return `${extra}${prog} Smykke ${metal} Simli ${metal}`;
+                } else {
+                    return `${extra}${prog} Smykke ${metal} ${metal}`;
+                }
+            }
             return typeStr;
         };
 
         const sendMessageToIframes = (msg) => {
-            const finalMsg = mapPulseForPostMessage(msg);
+            const finalMsg = mapEmblemForPostMessage(msg);
             ['preview-iframe', 'preview-iframe2'].forEach((id) => {
                 const iframe = document.getElementById(id);
                 if (iframe?.contentWindow) {

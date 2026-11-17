@@ -337,9 +337,7 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
             { name: 'STX Guld Simli', icon: StxGoldDiamant },
             { name: 'STX Guld', icon: StxGold },
             { name: 'HF Guld Simli', icon: HfGoldDiamant },
-              { name: 'GUX Guld Simli', icon: GuxGoldDiamant },
             { name: 'HF Guld', icon: HfGold },
-              { name: 'GUX Guld', icon: GuxGold },
             { name: 'EUD Guld', icon: EudGold },
             { name: 'EUX Guld Simli', icon: EuxGoldDiamant },
             { name: 'EUX Guld', icon: EuxGold },
@@ -416,14 +414,16 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
                 { name: 'Node Guld', icon: NodeGold },
                 { name: 'Sport Guld', icon: SportGold },
                 { name: 'Teater Guld', icon: TeaterGold },
-                { name: 'STX New Guld Simli Guld', icon: StxGoldDiamant },
-                { name: 'STX New Guld Guld', icon: StxGold },
-                { name: 'HTX New Guld Simli Guld', icon: HtxGoldDiam },
-                { name: 'HTX New Guld Guld', icon: HtxGold },
-                { name: 'HHX New Guld Simli Guld', icon: HhxGoldDiamant },
-                { name: 'HHX New Guld Guld', icon: HhxGold },
-                { name: 'HF New Guld Simli Guld', icon: HfGoldDiamant },
-                { name: 'HF New Guld Guld', icon: HfGold },
+                { name: 'STX Smykke Simli Guld', icon: StxGoldDiamant },
+                { name: 'STX Smykke Guld', icon: StxGold },
+                { name: 'HTX Smykke Simli Guld', icon: HtxGoldDiam },
+                { name: 'HTX Smykke Guld', icon: HtxGold },
+                { name: 'HHX Smykke Simli Guld', icon: HhxGoldDiamant },
+                { name: 'HHX Smykke Guld', icon: HhxGold },
+                { name: 'HF Smykke Simli Guld', icon: HfGoldDiamant },
+                { name: 'HF Smykke Guld', icon: HfGold },
+                { name: 'GUX Smykke Simli Guld', icon: GuxGoldDiamant },
+                { name: 'GUX Smykke Guld', icon: GuxGold },
             ],
             Sølv: [
                 { name: 'Danmark', icon: Denmark },
@@ -463,14 +463,16 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
                 { name: 'Node Sølv', icon: NodeSilver },
                 { name: 'Sport Sølv', icon: SportSilver },
                 { name: 'Teater Sølv', icon: TeaterSilver },
-                { name: 'STX New Sølv Simli Sølv', icon: StxSilverDiamant },
-                { name: 'STX New Sølv Sølv', icon: StxSilver },
-                { name: 'HTX New Sølv Simli Sølv', icon: HtxSilverDiamant },
-                { name: 'HTX New Sølv Sølv', icon: HtxSilver },
-                { name: 'HHX New Sølv Simli Sølv', icon: HhxSilverDiamant },
-                { name: 'HHX New Sølv Sølv', icon: HhxSilver },
-                { name: 'HF New Sølv Simli Sølv', icon: HfSilverDiamant },
-                { name: 'HF New Sølv Sølv', icon: HfSilver },
+                { name: 'STX Smykke Simli Sølv', icon: StxSilverDiamant },
+                { name: 'STX Smykke Sølv', icon: StxSilver },
+                { name: 'HTX Smykke Simli Sølv', icon: HtxSilverDiamant },
+                { name: 'HTX Smykke Sølv', icon: HtxSilver },
+                { name: 'HHX Smykke Simli Sølv', icon: HhxSilverDiamant },
+                { name: 'HHX Smykke Sølv', icon: HhxSilver },
+                { name: 'HF Smykke Simli Sølv', icon: HfSilverDiamant },
+                { name: 'HF Smykke Sølv', icon: HfSilver },
+                { name: 'GUX Smykke Simli Sølv', icon: GuxSilverDiamant },
+                { name: 'GUX Smykke Sølv', icon: GuxSilver },
             ]
         },
         Prestige: {
@@ -965,7 +967,7 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
     useEffect(() => { forOptionChange('Type', selectedType); }, [selectedType]);
     useEffect(() => {
         let message;
-        if (selectedType && (selectedType.startsWith('Pulse') || selectedType.includes(' New '))) {
+        if (selectedType && (selectedType.startsWith('Pulse') || selectedType.includes(' New ') || selectedType.includes(' Smykke '))) {
             const isGold = selectedEmblem.name === 'Guld' || selectedEmblem.value === 'Guld';
             let typeName = selectedType;
             if (isGold && typeName.includes('Sølv')) {
@@ -987,17 +989,29 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
 
         if (!message) return;
 
-        const mapPulseForPostMessage = (typeStr) => {
+        const mapEmblemForPostMessage = (typeStr) => {
             if (typeof typeStr !== 'string') return typeStr;
             const prefixed = typeStr.startsWith('Extra') ? typeStr : 'Extra' + typeStr;
             if (prefixed === 'ExtraPulse Guld') return 'ExtraPulse Guld Guld';
             if (prefixed === 'ExtraPulse Simli Guld') return 'ExtraPulse Guld Simli Guld';
             if (prefixed === 'ExtraPulse Sølv') return 'ExtraPulse Sølv Sølv';
             if (prefixed === 'ExtraPulse Simli Sølv') return 'ExtraPulse Sølv Simli Sølv';
+
+            const smykkeMatch = prefixed.match(/^Extra([A-Za-z]+)\s+Smykke\s+(Simli\s+)?(Guld|Sølv)$/);
+            if (smykkeMatch) {
+                const prog = smykkeMatch[1];
+                const isSimli = !!smykkeMatch[2];
+                const metal = smykkeMatch[3];
+                if (isSimli) {
+                    return `Extra${prog} Smykke ${metal} Simli ${metal}`;
+                } else {
+                    return `Extra${prog} Smykke ${metal} ${metal}`;
+                }
+            }
             return prefixed;
         };
 
-        const finalMsg = mapPulseForPostMessage(message);
+        const finalMsg = mapEmblemForPostMessage(message);
 
         ['preview-iframe', 'preview-iframe2'].forEach((id) => {
             const iframe = document.getElementById(id);

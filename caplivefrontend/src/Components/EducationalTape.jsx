@@ -1,13 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { sendToActiveIframe } from '../utils/iframeMessenger';
-import {
-    generateAllEmbroideryMaps,
-    preloadAlphabetMaps,
-    sanitizeEmbroideryLetters,
-    sendEmbroideryMapsToIframes,
-    isArabicText,
-    sendArabicTextToIframes,
-} from '../utils/embroideryAlphabet';
+import { updateEmbroidery } from '../utils/embroideryBridge';
+import { sanitizeEmbroideryLetters } from '../utils/embroideryAlphabet';
 import { translateTextToArabic } from '../utils/arabicTranslator';
 import coverColorOptionsimg2 from '../assets/cover images/none.webp';
 import matteleather from '../assets/button images/matteleather.webp';
@@ -137,13 +131,11 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
             lastAppliedFrontTextRef.current = upperText;
             setEmbroideryText(upperText);
             onOptionChange('Broderi foran', upperText);
-            if (isArabicText(upperText)) {
-                sendArabicTextToIframes(upperText);
-            } else {
-                sendArabicTextToIframes('clear');
-                const result = await generateAllEmbroideryMaps(upperText);
-                sendEmbroideryMapsToIframes('front', result);
-            }
+            updateEmbroidery('front', {
+                name: upperText,
+                colorName: selectedEmbroideryColor,
+                hex: getTextColorHex(),
+            });
             sendToActiveIframe("broderifarve camera");
         } catch (err) {
             console.error('Error applying front embroidery:', err);
@@ -159,20 +151,11 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
         setIsApplyingText(true);
         await new Promise(r => setTimeout(r, 10));
         try {
-            const wasArabic = isArabicText(embroideryText) || isArabicText(inputEmbroideryText);
             setInputEmbroideryText('');
             setEmbroideryText('');
             onOptionChange('Broderi foran', '');
-            if (lastAppliedFrontTextRef.current) {
-                lastAppliedFrontTextRef.current = '';
-                if (wasArabic) {
-                    sendArabicTextToIframes('clear');
-                } else {
-                    const result = await generateAllEmbroideryMaps('');
-                    sendEmbroideryMapsToIframes('front', result);
-                    sendArabicTextToIframes('clear');
-                }
-            }
+            lastAppliedFrontTextRef.current = '';
+            updateEmbroidery('front', { name: '' });
         } catch (err) {
             console.error('Error clearing front embroidery:', err);
         } finally {
@@ -203,8 +186,16 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
         }
     };
 
+    // Seed the PlayCanvas bridge with the restored text (tab switch / remount)
     useEffect(() => {
-        preloadAlphabetMaps();
+        const initial = (selectedOptions['Broderi foran'] || '').trim();
+        if (initial) {
+            updateEmbroidery('front', {
+                name: initial,
+                colorName: selectedEmbroideryColor,
+                hex: getTextColorHex(),
+            });
+        }
     }, []);
 
 
@@ -330,10 +321,15 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
             'sølv': 'broderiForanfarve:Sølv'
         };
         if (!selectedHatbandColor) return;
+        updateEmbroidery('front', {
+            colorName: selectedEmbroideryColor,
+            hex: getTextColorHex(),
+        });
         // lowercase safety
         const message = colorMap[selectedEmbroideryColor.toLowerCase()];
-        if (!message) return;
-        sendToActiveIframe(message);
+        if (message) {
+            sendToActiveIframe(message);
+        }
         if (cameraTriggers.current['broderifarve']) { sendToActiveIframe("broderifarve camera") } else { cameraTriggers.current['broderifarve'] = true }
     }, [selectedEmbroideryColor])
     useEffect(() => {

@@ -1,30 +1,25 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { sendToActiveIframe } from '../utils/iframeMessenger';
 import noneImg from '../assets/cover images/none.webp';
-import {
-    generateAllEmbroideryMaps,
-    preloadAlphabetMaps,
-    sanitizeEmbroideryLetters,
-    sendEmbroideryMapsToIframes,
-    isArabicText,
-} from '../utils/embroideryAlphabet';
+import { updateEmbroidery } from '../utils/embroideryBridge';
+import { sanitizeEmbroideryLetters } from '../utils/embroideryAlphabet';
 import { translateTextToArabic } from '../utils/arabicTranslator';
 
 import topDesign1Gold from '../assets/topDesignImg/1Gold.webp';
 import topDesign2Gold from '../assets/topDesignImg/2Gold.webp';
 import topDesign3Gold from '../assets/topDesignImg/3Gold.webp';
 import topDesign4Gold from '../assets/topDesignImg/4Gold.webp';
-// import topDesign5Gold from '../assets/topDesignImg/5Gold.webp';
-// import topDesign6Gold from '../assets/topDesignImg/6Gold.webp';
-// import topDesign7Gold from '../assets/topDesignImg/7Gold.webp';
+import topDesign5Gold from '../assets/topDesignImg/5Gold.webp';
+import topDesign6Gold from '../assets/topDesignImg/6Gold.webp';
+import topDesign7Gold from '../assets/topDesignImg/7Gold.webp';
 
 import topDesign1Silver from '../assets/topDesignImg/1Silver.webp';
 import topDesign2Silver from '../assets/topDesignImg/2Silver.webp';
 import topDesign3Silver from '../assets/topDesignImg/3Silver.webp';
 import topDesign4Silver from '../assets/topDesignImg/4Silver.webp';
-// import topDesign5Silver from '../assets/topDesignImg/5Silver.webp';
-// import topDesign6Silver from '../assets/topDesignImg/6Silver.webp';
-// import topDesign7Silver from '../assets/topDesignImg/7Silver.webp';
+import topDesign5Silver from '../assets/topDesignImg/5Silver.webp';
+import topDesign6Silver from '../assets/topDesignImg/6Silver.webp';
+import topDesign7Silver from '../assets/topDesignImg/7Silver.webp';
 
 const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visibilityConfig = {}, currentEmblem }) => {
     const isGold = (currentEmblem?.name === 'Guld' || currentEmblem?.value === 'Guld' || currentEmblem?.name === 'Gold' || currentEmblem?.value === 'Gold') ?? true;
@@ -87,10 +82,6 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
         selectedOptions['Top broderi'] || 'Ingen'
     );
 
-    useEffect(() => {
-        preloadAlphabetMaps();
-    }, []);
-
     // --- COLOR MAPPING ---
     const getNameColorHex = () => {
         const map = {
@@ -136,12 +127,13 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
             lastAppliedNameRef.current = clean;
             setNameEmbroideryText(clean);
             onOptionChange('Navne broderi', clean);
-            if (!isArabicText(clean)) {
-                const result = await generateAllEmbroideryMaps(clean);
-                sendEmbroideryMapsToIframes('backTop', result);
-            }
-            sendToActiveIframe(`nameEmbroidery:${clean}`);
+            updateEmbroidery('back', {
+                name: clean,
+                colorName: selectedNameEmbroideryColor,
+                hex: getNameColorHex(),
+            });
             sendToActiveIframe("name camera");
+            cameraTriggers.current["name_text"] = true;
         } catch (err) {
             console.error('Error applying name embroidery:', err);
         } finally {
@@ -159,12 +151,8 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
             setInputNameText('');
             setNameEmbroideryText('');
             onOptionChange('Navne broderi', '');
-            if (lastAppliedNameRef.current) {
-                lastAppliedNameRef.current = '';
-                const result = await generateAllEmbroideryMaps('');
-                sendEmbroideryMapsToIframes('backTop', result);
-                sendToActiveIframe('nameEmbroidery:');
-            }
+            lastAppliedNameRef.current = '';
+            updateEmbroidery('back', { name: '' });
         } catch (err) {
             console.error('Error clearing name embroidery:', err);
         } finally {
@@ -184,12 +172,13 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
             lastAppliedSchoolRef.current = clean;
             setSchoolEmbroideryText(clean);
             onOptionChange('Skolebroderi', clean);
-            if (!isArabicText(clean)) {
-                const result = await generateAllEmbroideryMaps(clean);
-                sendEmbroideryMapsToIframes('backBottom', result);
-            }
-            sendToActiveIframe(`schoolEmbroidery:${clean}`);
+            updateEmbroidery('bottom', {
+                name: clean,
+                colorName: selectedSchoolEmbroideryColor,
+                hex: getSchoolColorHex(),
+            });
             sendToActiveIframe("school camera");
+            cameraTriggers.current["school_text"] = true;
         } catch (err) {
             console.error('Error applying school embroidery:', err);
         } finally {
@@ -207,12 +196,8 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
             setInputSchoolText('');
             setSchoolEmbroideryText('');
             onOptionChange('Skolebroderi', '');
-            if (lastAppliedSchoolRef.current) {
-                lastAppliedSchoolRef.current = '';
-                const result = await generateAllEmbroideryMaps('');
-                sendEmbroideryMapsToIframes('backBottom', result);
-                sendToActiveIframe('schoolEmbroidery:');
-            }
+            lastAppliedSchoolRef.current = '';
+            updateEmbroidery('bottom', { name: '' });
         } catch (err) {
             console.error('Error clearing school embroidery:', err);
         } finally {
@@ -249,36 +234,20 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
         }
     };
 
+    // "Ingen" (no school embroidery) -> clear / restore on the PlayCanvas bridge
     useEffect(() => {
-
         if (ingenButton) {
-            sendEmbroideryMapsToIframes('backBottom', {
-                text: '',
-                basecolor: null,
-                normal: null,
-                roughness: null,
-                height: null,
-                ambient: null,
-                opacity: null
-            });
+            updateEmbroidery('bottom', { name: '' });
             return;
         }
-
-        if (!schoolEmbroideryText || !schoolEmbroideryText.trim()) return;
-
-        if (!isArabicText(schoolEmbroideryText)) {
-            generateAllEmbroideryMaps(schoolEmbroideryText)
-                .then((result) => {
-                    sendEmbroideryMapsToIframes(
-                        'backBottom',
-                        result
-                    );
-                });
+        if (schoolEmbroideryText && schoolEmbroideryText.trim()) {
+            updateEmbroidery('bottom', {
+                name: schoolEmbroideryText.trim(),
+                colorName: selectedSchoolEmbroideryColor,
+                hex: getSchoolColorHex(),
+            });
         }
-
-    }, [
-        ingenButton
-    ]);
+    }, [ingenButton]);
 
     // "Ingen" button handling
     useEffect(() => {
@@ -288,50 +257,28 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
             setSchoolEmbroideryText('');
             setInputSchoolText('');
             onOptionChange('Skolebroderi', '');
-            sendEmbroideryMapsToIframes('backBottom', {
-                text: '',
-                basecolor: null,
-                normal: null,
-                roughness: null,
-                height: null,
-                ambient: null,
-                opacity: null
-            });
-            sendToActiveIframe('schoolEmbroidery:');
         }
     }, [ingenButton]);
 
-    // Initial load effect
+    // Initial load: seed the bridge with the restored texts (tab switch / remount)
     useEffect(() => {
-
         if (nameEmbroideryText && nameEmbroideryText.trim()) {
             lastAppliedNameRef.current = nameEmbroideryText.trim();
-            if (!isArabicText(nameEmbroideryText)) {
-                generateAllEmbroideryMaps(nameEmbroideryText)
-                    .then((result) => {
-                        sendEmbroideryMapsToIframes(
-                            'backTop',
-                            result
-                        );
-                    });
-            }
-            sendToActiveIframe(`nameEmbroidery:${nameEmbroideryText}`);
+            updateEmbroidery('back', {
+                name: nameEmbroideryText.trim(),
+                colorName: selectedNameEmbroideryColor,
+                hex: getNameColorHex(),
+            });
         }
 
         if (!ingenButton && schoolEmbroideryText && schoolEmbroideryText.trim()) {
             lastAppliedSchoolRef.current = schoolEmbroideryText.trim();
-            if (!isArabicText(schoolEmbroideryText)) {
-                generateAllEmbroideryMaps(schoolEmbroideryText)
-                    .then((result) => {
-                        sendEmbroideryMapsToIframes(
-                            'backBottom',
-                            result
-                        );
-                    });
-            }
-            sendToActiveIframe(`schoolEmbroidery:${schoolEmbroideryText}`);
+            updateEmbroidery('bottom', {
+                name: schoolEmbroideryText.trim(),
+                colorName: selectedSchoolEmbroideryColor,
+                hex: getSchoolColorHex(),
+            });
         }
-
     }, []);
 
     // --- Rest of the original postMessage effects (unchanged) ---
@@ -350,6 +297,10 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
     useEffect(() => { onOptionChange('Skolebroderi farve', selectedSchoolEmbroideryColor); }, [selectedSchoolEmbroideryColor]);
 
     useEffect(() => {
+        updateEmbroidery('back', {
+            colorName: selectedNameEmbroideryColor,
+            hex: getNameColorHex(),
+        });
         const colorMap = {
             'hhx': 'broderiNamefarve:HHX',
             'htx': 'broderiNamefarve:HTX', 'stx': 'broderiNamefarve:STX',
@@ -360,24 +311,28 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
         const msg = colorMap[selectedNameEmbroideryColor.toLowerCase()];
         if (msg) {
             sendToActiveIframe(msg);
-            if (cameraTriggers.current["name_color"]) {
-                sendToActiveIframe("name camera");
-            } else {
-                cameraTriggers.current["name_color"] = true;
-            }
+        }
+        if (cameraTriggers.current["name_color"]) {
+            sendToActiveIframe("name camera");
+        } else {
+            cameraTriggers.current["name_color"] = true;
         }
     }, [selectedNameEmbroideryColor]);
 
     useEffect(() => {
+        updateEmbroidery('bottom', {
+            colorName: selectedSchoolEmbroideryColor,
+            hex: getSchoolColorHex(),
+        });
         const colorMap = { 'hvid': 'schoolBroderiNamefarve:Hvid', 'guld': 'schoolBroderiNamefarve:Guld', 'sølv': 'schoolBroderiNamefarve:Sølv' };
         const msg = colorMap[selectedSchoolEmbroideryColor.toLowerCase()];
         if (msg) {
             sendToActiveIframe(msg);
-            if (cameraTriggers.current["school_color"]) {
-                sendToActiveIframe("school camera");
-            } else {
-                cameraTriggers.current["school_color"] = true;
-            }
+        }
+        if (cameraTriggers.current["school_color"]) {
+            sendToActiveIframe("school camera");
+        } else {
+            cameraTriggers.current["school_color"] = true;
         }
     }, [selectedSchoolEmbroideryColor]);
 
@@ -464,9 +419,9 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
                         { value: 'Top broderi 2', label: 'Top broderi 2', img: isGold ? topDesign3Gold : topDesign3Silver },
                         { value: 'Top broderi 3', label: 'Top broderi 3', img: isGold ? topDesign2Gold : topDesign2Silver },
                         { value: 'Top broderi 4', label: 'Top broderi 4', img: isGold ? topDesign4Gold : topDesign4Silver },
-                        // { value: 'Top broderi 5', label: 'Top broderi 5', img: isGold ? topDesign5Gold : topDesign5Silver },
-                        // { value: 'Top broderi 6', label: 'Top broderi 6', img: isGold ? topDesign6Gold : topDesign6Silver },
-                        // { value: 'Top broderi 7', label: 'Top broderi 7', img: isGold ? topDesign7Gold : topDesign7Silver },
+                        { value: 'Top broderi 5', label: 'Top broderi 5', img: isGold ? topDesign5Gold : topDesign5Silver },
+                        { value: 'Top broderi 6', label: 'Top broderi 6', img: isGold ? topDesign6Gold : topDesign6Silver },
+                        { value: 'Top broderi 7', label: 'Top broderi 7', img: isGold ? topDesign7Gold : topDesign7Silver },
                     ].filter(opt => isVisible(`Top broderi_${opt.value}`)).map((option) => (
                         <button
                             key={option.value}
