@@ -159,6 +159,12 @@ const Foer = ({ selectedOptions = {}, onOptionChange, currentEmblem, program, vi
     // ====================== Helper: Always send message ======================
     const sendMessage = (message) => {
         sendToActiveIframe(message);
+        ['preview-iframe', 'preview-iframe2'].forEach(id => {
+            const iframe = document.getElementById(id);
+            if (iframe?.contentWindow) {
+                iframe.contentWindow.postMessage(message, "*");
+            }
+        });
     };
 
     // ====================== postMessage Effects ======================

@@ -561,6 +561,12 @@ const StudentDashboard = () => {
     if (isIframeLoaded) {
       const innerMsg = getInnerImagePostMessage(selectedOptions);
       sendToActiveIframe(innerMsg);
+      ["preview-iframe", "preview-iframe2"].forEach((id) => {
+        const iframe = document.getElementById(id);
+        if (iframe?.contentWindow) {
+          iframe.contentWindow.postMessage(innerMsg, "*");
+        }
+      });
     }
   }, [selectedOptions?.FOER, isIframeLoaded]);
 
@@ -582,6 +588,12 @@ const StudentDashboard = () => {
     const innerMsg = getInnerImagePostMessage(selectedOptions);
     console.log("Sending inner image message to active iframe:", innerMsg);
     sendToActiveIframe(innerMsg);
+    ["preview-iframe", "preview-iframe2"].forEach((id) => {
+      const iframe = document.getElementById(id);
+      if (iframe?.contentWindow) {
+        iframe.contentWindow.postMessage(innerMsg, "*");
+      }
+    });
   };
 
   const hasReportedCrashRef = useRef(false);
