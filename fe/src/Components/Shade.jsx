@@ -437,7 +437,7 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
     const getMaterialOptions = () => {
         let options = [];
         switch (selectedShadeType) {
-            case 'Mat': options = ['Uden kant', 'Med kant']; break;
+            case 'Mat': options = ['Uden kant']; break;
             case 'Shiny': options = ['Uden kant', 'Med kant']; break;
             case 'Glimmer': options = ['Uden kant', 'Med kant']; break;
             case 'Shimmer': options = ['Uden kant', 'Med kant']; break;
@@ -465,6 +465,7 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
             !materialOptions.includes(selectedMaterialType)
         ) {
             setSelectedMaterialType(materialOptions[0]);
+            onOptionChange('Materiale', materialOptions[0]);
         }
 
     }, [selectedShadeType]);
