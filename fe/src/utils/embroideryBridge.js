@@ -25,12 +25,12 @@ export const PRESET_BY_NAME = {
     sort: 'black',
     black: 'black',
 
-    'rød': 'red',
-    rod: 'red',
-    red: 'red',
+    'rød': 'stx',
+    rod: 'stx',
+    red: 'stx',
 
     // Education program thread colours (Broderi foran & Navne broderi)
-    stx: 'red', // STX program thread is Red
+    stx: 'stx', // STX program thread is STX (Bordeaux red)
     hhx: 'hhx',
     htx: 'htx',
     hf: 'hf',
@@ -41,7 +41,7 @@ export const PRESET_BY_NAME = {
 
 // "Back" does not support these presets in PlayCanvas → falls back to gold
 // (same rule as the standalone configurator).
-const RESTRICTED_BACK_COLORS = new Set(['red', 'black']);
+const RESTRICTED_BACK_COLORS = new Set([]);
 
 const ARABIC_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 
