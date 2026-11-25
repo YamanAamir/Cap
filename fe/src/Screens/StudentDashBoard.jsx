@@ -869,13 +869,13 @@ const StudentDashboard = () => {
 
     if (window.innerWidth >= 768) {
       ////////DEV Student Life////////
-      iframe_desktop.src = "https://playcanv.as/e/p/2PRziXTS/";
+      iframe_desktop.src = "https://playcanv.as/e/p/BV65Nd4l/";
 
       ////////Production Student Life////////
       // iframe_desktop.src = "https://playcanv.as/e/p/QIG7fh8C/";
     } else {
       ////////DEV Student Life////////
-      iframe_mobile.src = "https://playcanv.as/e/p/2PRziXTS/";
+      iframe_mobile.src = "https://playcanv.as/e/p/BV65Nd4l/";
 
       ////////Production Student Life////////
       // iframe_mobile.src = "https://playcanv.as/e/p/QIG7fh8C/";
