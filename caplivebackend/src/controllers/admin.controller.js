@@ -3,6 +3,8 @@ const {
   createProductionBatch,
   sendProductionBatch,
   applyDiscountCode,
+  getDiscountSettings,
+  updateDiscountSettings,
 } = require('../services/core.service');
 const prisma = require('../utils/prisma');
 const { slugify } = require('../utils/helpers');
@@ -303,6 +305,25 @@ exports.validateDiscountCode = async (req, res) => {
     res.json(result);
   } catch (err) {
     res.status(400).json({ message: err.message });
+  }
+};
+
+exports.getDiscountSettings = async (req, res) => {
+  try {
+    const settings = await getDiscountSettings();
+    res.json(settings);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.updateDiscountSettings = async (req, res) => {
+  try {
+    const { isEnabled, disabledMessage } = req.body;
+    const updated = await updateDiscountSettings({ isEnabled, disabledMessage });
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };
 

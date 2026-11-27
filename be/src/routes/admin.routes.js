@@ -36,6 +36,9 @@ router.post('/discount-codes', admin, adminController.createDiscountCode);
 router.put('/discount-codes/:id', admin, adminController.updateDiscountCode);
 router.patch('/discount-codes/:id', admin, adminController.updateDiscountCode);
 router.delete('/discount-codes/:id', admin, adminController.deleteDiscountCode);
+router.get('/discount-settings', admin, adminController.getDiscountSettings);
+router.put('/discount-settings', admin, adminController.updateDiscountSettings);
+router.post('/discount-settings', admin, adminController.updateDiscountSettings);
 
 router.get('/production/batches', admin, adminController.getProductionBatches);
 router.get('/production/batches/:id', admin, adminController.getProductionBatch);

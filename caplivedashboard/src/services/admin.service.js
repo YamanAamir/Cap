@@ -21,6 +21,8 @@ export const getDiscountCodes = () => api.get('/admin/discount-codes').then(r =>
 export const createDiscountCode = (data) => api.post('/admin/discount-codes', data).then(r => r.data);
 export const updateDiscountCode = (id, data) => api.put(`/admin/discount-codes/${id}`, data).then(r => r.data);
 export const deleteDiscountCode = (id) => api.delete(`/admin/discount-codes/${id}`).then(r => r.data);
+export const getDiscountSettings = () => api.get('/admin/discount-settings').then(r => r.data);
+export const updateDiscountSettings = (data) => api.put('/admin/discount-settings', data).then(r => r.data);
 
 // Production
 export const getProductionBatches = (params) => api.get('/admin/production/batches', { params }).then(r => r.data);

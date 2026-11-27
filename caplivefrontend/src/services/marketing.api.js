@@ -31,4 +31,14 @@ export const getSmsCampaignBySlug = async (slug) => {
   return data;
 };
 
+export const getDiscountSettings = async () => {
+  try {
+    const res = await fetch(`${getBaseUrl()}/marketing/discount-settings`);
+    if (!res.ok) return { isEnabled: true, disabledMessage: 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.' };
+    return await res.json();
+  } catch (err) {
+    return { isEnabled: true, disabledMessage: 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.' };
+  }
+};
+
 export { getBaseUrl };

@@ -193,7 +193,51 @@ const getStatusBySlug = async (slug) => {
   return prisma.orderStatus.findUnique({ where: { slug } });
 };
 
+const DEFAULT_DISCOUNT_DISABLED_MESSAGE = "Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.";
+
+const getDiscountSettings = async () => {
+  try {
+    const setting = await prisma.systemSetting.findUnique({
+      where: { key: 'discount_settings' }
+    });
+    if (setting && setting.value) {
+      const parsed = typeof setting.value === 'string' ? JSON.parse(setting.value) : setting.value;
+      return {
+        isEnabled: parsed.isEnabled !== false,
+        disabledMessage: parsed.disabledMessage || DEFAULT_DISCOUNT_DISABLED_MESSAGE
+      };
+    }
+  } catch (err) {
+    console.error('[Settings] Error fetching discount settings:', err.message);
+  }
+  return {
+    isEnabled: true,
+    disabledMessage: DEFAULT_DISCOUNT_DISABLED_MESSAGE
+  };
+};
+
+const updateDiscountSettings = async ({ isEnabled, disabledMessage }) => {
+  const payload = {
+    isEnabled: isEnabled !== false,
+    disabledMessage: (disabledMessage && String(disabledMessage).trim())
+      ? String(disabledMessage).trim()
+      : DEFAULT_DISCOUNT_DISABLED_MESSAGE
+  };
+  const stringVal = JSON.stringify(payload);
+  await prisma.systemSetting.upsert({
+    where: { key: 'discount_settings' },
+    update: { value: stringVal },
+    create: { key: 'discount_settings', value: stringVal }
+  });
+  return payload;
+};
+
 const applyDiscountCode = async (code, phone, orderTotal) => {
+  const discountSettings = await getDiscountSettings();
+  if (!discountSettings.isEnabled) {
+    throw new Error(discountSettings.disabledMessage || DEFAULT_DISCOUNT_DISABLED_MESSAGE);
+  }
+
   const discount = await prisma.discountCode.findUnique({ where: { code: code.toUpperCase() } });
 
   if (!discount || !discount.isActive) {
@@ -719,6 +763,8 @@ module.exports = {
   upsertCustomerFromOrder,
   getStatusBySlug,
   applyDiscountCode,
+  getDiscountSettings,
+  updateDiscountSettings,
   createProductionBatch,
   sendProductionBatch,
   getDashboardStats,

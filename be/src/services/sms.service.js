@@ -257,14 +257,29 @@ const processPendingSms = async () => {
     where: {
       status: { in: ['SCHEDULED', 'PENDING'] },
       scheduledFor: { lte: now },
+      OR: [
+        { enrollmentId: null },
+        { enrollment: { campaign: { isActive: true } } }
+      ]
     },
-    include: { customer: true },
+    include: {
+      customer: true,
+      enrollment: {
+        include: { campaign: true }
+      }
+    },
     take: 50,
   });
 
   console.log(`[SMS] Found ${pending.length} pending messages to send.`);
 
   for (const msg of pending) {
+    // If the campaign associated with this enrollment is paused/inactive, do not send
+    if (msg.enrollment && msg.enrollment.campaign && !msg.enrollment.campaign.isActive) {
+      console.log(`[SMS] Skipping msg ID ${msg.id}: Campaign "${msg.enrollment.campaign.name}" is paused.`);
+      continue;
+    }
+
     if (!msg.customer.smsMarketingConsent || msg.customer.smsOptOut) {
       console.log(`[SMS] Skipping msg ID ${msg.id} due to opt-out or missing consent`);
       await prisma.smsMessage.update({

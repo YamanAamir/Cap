@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { getDiscountCodes, createDiscountCode, updateDiscountCode, deleteDiscountCode } from '../services/admin.service';
+import { 
+  getDiscountCodes, 
+  createDiscountCode, 
+  updateDiscountCode, 
+  deleteDiscountCode,
+  getDiscountSettings,
+  updateDiscountSettings
+} from '../services/admin.service';
 import { Loader2, Search, Plus, MoreHorizontal, Edit2, Trash2, X } from 'lucide-react';
 import ConfirmModal from '../components/common/ConfirmModal';
 import { cn } from '@/lib/utils';
@@ -31,6 +38,13 @@ const DiscountCodesPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  // Global Discount Settings
+  const [discountSettings, setDiscountSettings] = useState({
+    isEnabled: true,
+    disabledMessage: 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.'
+  });
+  const [savingSettings, setSavingSettings] = useState(false);
+
   useEffect(() => {
     setCurrentPage(1);
   }, [search]);
@@ -48,13 +62,51 @@ const DiscountCodesPage = () => {
 
   const load = () => {
     setLoading(true);
-    getDiscountCodes()
-      .then(setCodes)
+    Promise.all([
+      getDiscountCodes().catch(() => []),
+      getDiscountSettings().catch(() => null)
+    ])
+      .then(([codesData, settingsData]) => {
+        if (codesData) setCodes(codesData);
+        if (settingsData) {
+          setDiscountSettings({
+            isEnabled: settingsData.isEnabled !== false,
+            disabledMessage: settingsData.disabledMessage || 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.'
+          });
+        }
+      })
       .catch((err) => {
         console.error(err);
         toast.error('Failed to load discount codes');
       })
       .finally(() => setLoading(false));
+  };
+
+  const handleToggleDiscountEnabled = async (checked) => {
+    const updated = { ...discountSettings, isEnabled: checked };
+    setDiscountSettings(updated);
+    setSavingSettings(true);
+    try {
+      await updateDiscountSettings(updated);
+      toast.success(checked ? 'Rabatkoder er nu aktiveret' : 'Rabatkoder er nu deaktiveret');
+    } catch (err) {
+      toast.error('Kunne ikke gemme indstillinger');
+      setDiscountSettings(prev => ({ ...prev, isEnabled: !checked }));
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleSaveDiscountSettings = async () => {
+    setSavingSettings(true);
+    try {
+      await updateDiscountSettings(discountSettings);
+      toast.success('Rabatkode-indstillinger er gemt');
+    } catch (err) {
+      toast.error('Kunne ikke gemme indstillinger');
+    } finally {
+      setSavingSettings(false);
+    }
   };
 
   useEffect(() => { load(); }, []);
@@ -147,6 +199,75 @@ const DiscountCodesPage = () => {
 
   return (
     <div className="animate-in fade-in duration-500 max-w-[1400px] mx-auto pb-12">
+
+      {/* Global Discount Codes Enable / Disable Setting */}
+      <div className="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-3">
+              <h3 className="text-base font-bold text-slate-800">Global Rabatkoder Status</h3>
+              <span className={cn(
+                "px-2.5 py-0.5 rounded-full text-xs font-bold uppercase",
+                discountSettings.isEnabled 
+                  ? "bg-emerald-100 text-emerald-800" 
+                  : "bg-red-100 text-red-800"
+              )}>
+                {discountSettings.isEnabled ? 'Aktiveret' : 'Deaktiveret'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              Styr om rabatkoder kan anvendes i checkout på tværs af hele webshoppen.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-bold text-slate-600">
+              {discountSettings.isEnabled ? 'Rabatkoder Aktive' : 'Rabatkoder Slået Fra'}
+            </span>
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input 
+                type="checkbox" 
+                className="sr-only" 
+                checked={discountSettings.isEnabled}
+                onChange={(e) => handleToggleDiscountEnabled(e.target.checked)}
+                disabled={savingSettings}
+              />
+              <div className={cn("w-11 h-6 bg-slate-200 rounded-full transition-colors", discountSettings.isEnabled && "bg-green-600")}>
+                <div className={cn("w-5 h-5 bg-white rounded-full mt-0.5 ml-0.5 transition-transform shadow", discountSettings.isEnabled && "transform translate-x-5")}></div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        {/* Custom Message input if Disabled */}
+        {!discountSettings.isEnabled && (
+          <div className="mt-4 pt-4 border-t border-slate-100 animate-in fade-in duration-200">
+            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              Besked der vises til kunden under checkout:
+            </label>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <input 
+                type="text"
+                value={discountSettings.disabledMessage}
+                onChange={(e) => setDiscountSettings(prev => ({ ...prev, disabledMessage: e.target.value }))}
+                placeholder="Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat."
+                className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-500 bg-white"
+              />
+              <button
+                type="button"
+                onClick={handleSaveDiscountSettings}
+                disabled={savingSettings}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors shadow-sm disabled:opacity-50 whitespace-nowrap"
+              >
+                {savingSettings ? 'Gemmer...' : 'Gem Besked'}
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1.5">
+              Denne besked vises direkte ved rabatkode-feltet, og kunden kan ikke fortsætte før de rydder feltet.
+            </p>
+          </div>
+        )}
+      </div>
       
       {/* Top Controls */}
       <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">

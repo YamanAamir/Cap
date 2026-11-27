@@ -4,7 +4,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import { useRef } from 'react';
 import { pushEvent, identifyVisitor, getOrCreateVisitorId } from '../lib/tracking';
 import { captureCapViews } from '../utils/capCapture';
-import { validateDiscountCode } from '../services/marketing.api';
+import { validateDiscountCode, getDiscountSettings } from '../services/marketing.api';
 
 ////////Production Student Life////////
 const stripePromise = loadStripe("pk_live_51S0HgIFDBW3pcErGOmI6vsVCXStMih46KJXjrOiFHppAj6h0tHOp4zDYMoLyTQn7Uk99pePatnCFrqLh6AAblGa300Wm8qbiRe");
@@ -23,6 +23,10 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
   const [appliedDiscount, setAppliedDiscount] = useState(null);
   const [discountError, setDiscountError] = useState('');
   const [discountLoading, setDiscountLoading] = useState(false);
+  const [discountSettings, setDiscountSettings] = useState({
+    isEnabled: true,
+    disabledMessage: 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.',
+  });
   const [priceConfig, setPriceConfig] = useState(null);
   const [deliverySettings, setDeliverySettings] = useState({ "Denmark": 79, "Grønland": 348 });
   const [paymentMethod, setPaymentMethod] = useState(installmentPlan ? 'installment' : 'full'); // 'full' | 'installment'
@@ -75,6 +79,18 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
     };
     if (isOpen) {
       fetchDynamicPrices();
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      getDiscountSettings()
+        .then((settings) => {
+          if (settings && typeof settings.isEnabled === 'boolean') {
+            setDiscountSettings(settings);
+          }
+        })
+        .catch((err) => console.error('Failed to fetch discount settings:', err));
     }
   }, [isOpen]);
 
@@ -350,8 +366,19 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
   const discountAmount = appliedDiscount?.discountAmount || 0;
   const finalPrice = Math.max(0, basePrice - discountAmount).toFixed(2);
 
+  const handleClearDiscount = () => {
+    setDiscountCodeInput('');
+    setDiscountError('');
+    setAppliedDiscount(null);
+  };
+
   const handleApplyDiscount = async () => {
     if (!discountCodeInput.trim()) return;
+    if (discountSettings.isEnabled === false) {
+      setAppliedDiscount(null);
+      setDiscountError(discountSettings.disabledMessage || 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.');
+      return;
+    }
     setDiscountLoading(true);
     setDiscountError('');
     try {
@@ -438,6 +465,10 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
 
   // Handle order submission
   const handleConfirmOrder = async () => {
+    if (!discountSettings.isEnabled && discountCodeInput.trim()) {
+      alert(discountSettings.disabledMessage || 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.');
+      return;
+    }
     setIsLoading(true);
 
     ["preview-iframe", "preview-iframe2"].forEach((id) => {
@@ -1099,6 +1130,13 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
               <Tag className="w-4 h-4 text-violet-600 mr-2" />
               <h3 className="text-lg font-bold text-gray-800">Rabatkode</h3>
             </div>
+
+            {!discountSettings.isEnabled && (
+              <div className="mb-3 p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-lg text-xs font-medium leading-relaxed">
+                ⚠️ {discountSettings.disabledMessage || 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.'}
+              </div>
+            )}
+
             <div className="flex gap-2">
               <input
                 value={discountCodeInput}
@@ -1115,6 +1153,16 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
               >
                 {discountLoading ? '...' : appliedDiscount ? 'Anvendt' : 'Anvend'}
               </button>
+              {(discountCodeInput || appliedDiscount || discountError) && (
+                <button
+                  type="button"
+                  onClick={handleClearDiscount}
+                  className="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-sm font-semibold transition-colors"
+                  title="Ryd rabatkode"
+                >
+                  Ryd
+                </button>
+              )}
             </div>
             {discountError && <p className="text-red-600 text-xs mt-2">{discountError}</p>}
             {appliedDiscount && (
@@ -1403,6 +1451,12 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
               {currentStep < steps.length - 1 ? (
                 <button
                   onClick={() => {
+                    if (currentStep === 0) {
+                      if (!discountSettings.isEnabled && discountCodeInput.trim()) {
+                        setDiscountError(discountSettings.disabledMessage || 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.');
+                        return;
+                      }
+                    }
                     if (currentStep === 1) {
                       if (!validateCustomerDetails()) {
                         return;
