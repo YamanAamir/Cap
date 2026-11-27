@@ -348,7 +348,7 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
             { name: 'Kosmetolog Guld', icon: KosmetologGuld },
             { name: 'pædagog Guld', icon: pædagogGold },
             { name: 'pau Guld', icon: pauGold },
-            { name: 'ernæringsassisten Guld', icon: ernæringsassistenGold }
+            { name: 'ernæringsassistent Guld', icon: ernæringsassistenGold }
         ];
     };
 
@@ -371,7 +371,7 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
             { name: 'Kosmetolog Sølv', icon: KosmetologSølv },
             { name: 'pædagog Sølv', icon: pædagogSilver },
             { name: 'pau Sølv', icon: pauSilver },
-            { name: 'ernæringsassisten Sølv', icon: ernæringsassistenSilver }
+            { name: 'ernæringsassistent Sølv', icon: ernæringsassistenSilver }
         ];
     };
 
@@ -574,8 +574,8 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
         "frisør",
         "kosmetolog",
         "pau",
-        "ernæringsassistent"
-    ,
+        "ernæringsassistent",
+        "ernæringsassisten",
         "stu",
         "landmand"
     ];

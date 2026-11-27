@@ -192,6 +192,7 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig 
             case 'frisør':
             case 'kosmetolog':
             case 'pau':
+            case 'ernæringsassistent':
             case 'ernæringsassisten':
                 return { name: 'Sort', value: 'SosuSort', img: kaalagold };
             case 'pædagog':
@@ -227,6 +228,7 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig 
                 return { name: 'Guld', value: 'Guld', color: '#FCD34D' };
             case 'pau':
                 return { name: 'Guld', value: 'Guld', color: '#FCD34D' };
+            case 'ernæringsassistent':
             case 'ernæringsassisten':
                 return { name: 'Guld', value: 'Guld', color: '#FCD34D' };
             default:
@@ -272,6 +274,7 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig 
             case 'pau':
                 return 'Hjerte Guld';
 
+            case 'ernæringsassistent':
             case 'ernæringsassisten':
                 return 'Hjerte Guld';
 
@@ -365,6 +368,7 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig 
                     { name: 'Sort', value: 'SosuSort', img: kaalagold },
                     { name: 'Rød', value: '#DC2626', img: laalgold },
                 ];
+            case 'ernæringsassistent':
             case 'ernæringsassisten':
                 return [
                     { name: 'Sort', value: 'SosuSort', img: kaalagold },
@@ -452,6 +456,7 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig 
                     { name: 'Sort', value: 'SosuSort', img: kaalasilver },
                     { name: 'Rød', value: '#DC2626', img: laalsilver },
                 ]
+            case 'ernæringsassistent':
             case 'ernæringsassisten':
                 return [
                     { name: 'Sort', value: 'SosuSort', img: kaalasilver },
@@ -554,9 +559,10 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig 
                 return [
                     { name: 'pau Guld', icon: pauGold }
                 ]
+            case 'ernæringsassistent':
             case 'ernæringsassisten':
                 return [
-                    { name: 'ernæringsassisten Guld', icon: ernæringsassistenGold }
+                    { name: 'ernæringsassistent Guld', icon: ernæringsassistenGold }
                 ];
             case 'stu':
                 return [
@@ -643,9 +649,10 @@ const getSilverEmblem = () => {
                 return [
                     { name: 'pau Sølv', icon: pauSilver }
                 ]
+            case 'ernæringsassistent':
             case 'ernæringsassisten':
                 return [
-                    { name: 'ernæringsassisten Sølv', icon: ernæringsassistenSilver }
+                    { name: 'ernæringsassistent Sølv', icon: ernæringsassistenSilver }
                 ];
             case 'stu':
                 return [

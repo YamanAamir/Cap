@@ -448,6 +448,7 @@ const capOrderEmail = (orderData) => {
     'kosmetolog',
     'pædagog',
     'pau',
+    'ernæringsassistent',
     'ernæringsassisten'
   ];
 
@@ -603,7 +604,8 @@ const capOrderEmail = (orderData) => {
     kosmetolog: 'Pink',
     pædagog: 'Dark Purple',
     pau: 'Orange',
-    ernæringsassistent: 'Yellow'
+    ernæringsassistent: 'Yellow',
+    ernæringsassisten: 'Yellow'
   };
   const programColor = programColorMap[program] || program;
 
@@ -1765,6 +1767,7 @@ const capOrderAdminEmail = (orderData) => {
     'kosmetolog',
     'pædagog',
     'pau',
+    'ernæringsassistent',
     'ernæringsassisten'
   ];
 

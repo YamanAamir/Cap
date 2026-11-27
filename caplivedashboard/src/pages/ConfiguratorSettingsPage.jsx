@@ -28,6 +28,7 @@ const PROGRAM_KEYWORDS = {
   'kosmetolog': ['kosmetolog'],
   'pædagog': ['pædagog'],
   'pau': ['pau'],
+  'ernæringsassistent': ['ernæring'],
   'ernæringsassisten': ['ernæring'],
   'STU': ['stu'],
   'Landmand': ['landmand']

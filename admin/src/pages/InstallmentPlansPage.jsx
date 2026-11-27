@@ -16,7 +16,7 @@ import ConfirmModal from '../components/common/ConfirmModal';
 const PROGRAMS = [
   'STX', 'HHX', 'HTX', 'HF', 'EUD', 'EUX',
   'sosuassistent', 'sosuhjælper', 'frisør', 'kosmetolog',
-  'pædagog', 'pau', 'ernæringsassisten', 'STU', 'Landmand',
+  'pædagog', 'pau', 'ernæringsassistent', 'ernæringsassisten', 'STU', 'Landmand',
 ];
 
 const TIERS = ['luksus', 'premium'];

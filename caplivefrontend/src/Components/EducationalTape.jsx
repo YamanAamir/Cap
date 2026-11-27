@@ -34,7 +34,8 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
             case 'kosmetolog': return 'Kosmetolog';
             case 'pædagog': return 'Pædagog';
             case 'pau': return 'PAU';
-            case 'ernæringsassisten': return 'Ernæringsassisten';
+            case 'ernæringsassistent':
+            case 'ernæringsassisten': return 'Ernæringsassistent';
             case 'stu': return 'STU';
             default: return 'Sort';
         }
@@ -227,6 +228,7 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
             'kosmetolog': 'Hueband:Kosmetolog',
             'pædagog': 'Hueband:Pædagog',
             'pau': 'Hueband:PAU',
+            'ernæringsassistent': 'Hueband:Ernæringsassistent',
             'ernæringsassisten': 'Hueband:Ernæringsassisten',
             'stu': 'Hueband:STU',
             'grøn': 'Hueband:Landmand',
@@ -265,7 +267,8 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
             kosmetolog: 'kosmetolog',
             pædagog: 'pædagog',
             pau: 'pau',
-            ernæringsassisten: 'ernæringsassisten',
+            ernæringsassistent: 'ernæringsassistent',
+            ernæringsassisten: 'ernæringsassistent',
             stu: 'stu',
             landmand: 'landmand'
         };
@@ -437,9 +440,10 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
                 return [
                     { name: 'PAU', value: '#FFA500' },
                 ];
+            case 'ernæringsassistent':
             case 'ernæringsassisten':
                 return [
-                    { name: 'Ernæringsassisten', value: '#FFFF00' },
+                    { name: 'Ernæringsassistent', value: '#FFFF00' },
                 ];
             case 'stu':
                 return [
@@ -547,6 +551,7 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
             case 'Kosmetolog':
             case 'Pædagog':
             case 'PAU':
+            case 'Ernæringsassistent':
             case 'Ernæringsassisten':
                 baseOptions = materialColorTypes;
                 break;

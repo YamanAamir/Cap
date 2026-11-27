@@ -91,7 +91,7 @@ const Foer = ({ selectedOptions = {}, onOptionChange, currentEmblem, program, vi
     // ====================== Restricted Programs ======================
     const restrictedPrograms = [
         'Sosuassistent', 'Sosuhjælper', 'Frisør', 'Kosmetolog',
-        'Pædagog', 'PAU', 'Ernæringsassisten'
+        'Pædagog', 'PAU', 'Ernæringsassistent', 'Ernæringsassisten'
     ];
     const isRestricted = restrictedPrograms.some(
         p => p.toLowerCase() === program?.toLowerCase()

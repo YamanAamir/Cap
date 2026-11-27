@@ -3,7 +3,7 @@ const prisma = new PrismaClient();
 
 const PROGRAM_LIST = [
   "STX", "HHX", "HTX", "HF", "EUD", "EUX",
-  "sosuassistent", "sosuhjælper", "frisør", "kosmetolog", "pædagog", "pau", "ernæringsassisten", "STU", "Landmand"
+  "sosuassistent", "sosuhjælper", "frisør", "kosmetolog", "pædagog", "pau", "ernæringsassistent", "ernæringsassisten", "STU", "Landmand"
 ];
 
 const STANDARD_PRICE_CONFIG = {

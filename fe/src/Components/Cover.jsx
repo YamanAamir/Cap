@@ -88,6 +88,7 @@ const Cover = ({ selectedOptions = {}, onOptionChange, program, currentEmblem, v
         'kosmetolog',
         'pædagog',
         'pau',
+        'ernæringsassistent',
         'ernæringsassisten'
     , 'stu', 'landmand'];
 

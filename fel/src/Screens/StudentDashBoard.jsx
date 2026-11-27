@@ -36,7 +36,7 @@ import frisør from "../Default/frisør";
 import kosmetolog from "../Default/kosmetolog";
 import pædagog from "../Default/pædagog";
 import pau from "../Default/pau";
-import ernæringsassisten from "../Default/ernæringsassisten";
+import ernæringsassistent from "../Default/ernæringsassistent";
 
 const StudentDashboard = () => {
   const [activeMenu, setActiveMenu] = useState("KOKARDE");
@@ -95,7 +95,10 @@ const StudentDashboard = () => {
   const programFixMap = {
     sosuhjaelper: "sosuhjælper",
     frisoer: "frisør",
-    ernaeringsassistent: "ernæringsassisten",
+    ernaeringsassistent: "ernæringsassistent",
+    ernaeringsassisten: "ernæringsassistent",
+    ernæringsassisten: "ernæringsassistent",
+    ernæringsassistent: "ernæringsassistent",
     paedagog: "pædagog",
   };
 
@@ -142,8 +145,9 @@ const StudentDashboard = () => {
         return kosmetolog;
       case "pau":
         return pau;
+      case "ernæringsassistent":
       case "ernæringsassisten":
-        return ernæringsassisten;
+        return ernæringsassistent;
       case "pædagog":
         return pædagog;
       default:
@@ -1823,10 +1827,15 @@ const StudentDashboard = () => {
           kosmetolog: "Hueband:Kosmetolog",
           pædagog: "program:pædagog",
           pau: "Hueband:PAU",
+          ernæringsassistent: "Hueband:Ernæringsassistent",
           ernæringsassisten: "Hueband:Ernæringsassisten",
-          sort: "Hueband:Sort",
         };
-        send(huebandMap[hb] || "Hueband:Sort");
+        if (hb === 'ernæringsassistent' || hb === 'ernæringsassisten') {
+          send("Hueband:Ernæringsassistent");
+          send("Hueband:Ernæringsassisten");
+        } else {
+          send(huebandMap[hb] || "Hueband:Sort");
+        }
 
         const mat = (
           selectedOptions.UDDANNELSESBÅND?.Materiale || "bomuld"
