@@ -21,28 +21,20 @@ async function main() {
   console.log('----------------------------------------------------');
 
   // 1. SystemSetting (Configurator Settings JSON)
-  const setting = await prisma.systemSetting.findUnique({
-    where: { key: 'configurator_settings' }
-  });
-
-  if (setting && setting.value) {
-    const raw = setting.value;
-    const matchesWithoutT = (raw.match(/ernæringsassisten(?!t)/g) || []).length;
-    if (matchesWithoutT > 0) {
-      console.log(`📦 Found ${matchesWithoutT} occurrences in SystemSetting ('configurator_settings'). Updating...`);
-      // Replace only "ernæringsassisten" that does not already have a trailing "t"
-      const updatedValue = raw.replace(/ernæringsassisten(?!t)/g, 'ernæringsassistent');
-      
-      await prisma.systemSetting.update({
-        where: { key: 'configurator_settings' },
-        data: { value: updatedValue }
-      });
-      console.log('✅ SystemSetting updated successfully.');
+  try {
+    const updatedCount = await prisma.$executeRawUnsafe(`
+      UPDATE \`SystemSetting\`
+      SET \`value\` = REPLACE(\`value\`, '"ernæringsassisten"', '"ernæringsassistent"')
+      WHERE \`key\` = 'configurator_settings'
+        AND \`value\` LIKE '%"ernæringsassisten"%';
+    `);
+    if (updatedCount > 0) {
+      console.log(`📦 SystemSetting ('configurator_settings') updated successfully (rows affected: ${updatedCount}).`);
     } else {
-      console.log('ℹ️  SystemSetting already has correct spelling.');
+      console.log('ℹ️  SystemSetting already has correct spelling or no occurrences found.');
     }
-  } else {
-    console.log('ℹ️  No configurator_settings record found in SystemSetting.');
+  } catch (err) {
+    console.log('ℹ️  SystemSetting update note:', err.message);
   }
 
   // 2. Order table (program and selectedOptions)
