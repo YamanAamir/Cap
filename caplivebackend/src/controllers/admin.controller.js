@@ -74,11 +74,56 @@ exports.updateCustomer = async (req, res) => {
 
 exports.deleteCustomer = async (req, res) => {
   try {
-    await prisma.customer.delete({
-      where: { id: parseInt(req.params.id) }
+    const customerId = parseInt(req.params.id);
+    if (!customerId || isNaN(customerId)) {
+      return res.status(400).json({ message: 'Invalid customer ID' });
+    }
+
+    const customer = await prisma.customer.findUnique({
+      where: { id: customerId }
     });
+
+    if (!customer) {
+      return res.status(404).json({ message: 'Customer not found' });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      // 1. Delete SMS messages linked to this customer or their enrollments
+      await tx.smsMessage.deleteMany({
+        where: {
+          OR: [
+            { customerId },
+            { enrollment: { customerId } }
+          ]
+        }
+      });
+
+      // 2. Delete SMS campaign enrollments
+      await tx.smsCampaignEnrollment.deleteMany({
+        where: { customerId }
+      });
+
+      // 3. Unlink discount codes
+      await tx.discountCode.updateMany({
+        where: { customerId },
+        data: { customerId: null }
+      });
+
+      // 4. Unlink orders (preserves order and financial records while removing customer constraint)
+      await tx.order.updateMany({
+        where: { customerId },
+        data: { customerId: null }
+      });
+
+      // 5. Delete customer
+      await tx.customer.delete({
+        where: { id: customerId }
+      });
+    });
+
     res.json({ message: 'Customer deleted successfully' });
   } catch (err) {
+    console.error('Error deleting customer:', err);
     res.status(500).json({ message: err.message });
   }
 };

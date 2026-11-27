@@ -923,10 +923,23 @@ exports.adminUpdateCustomer = async (req, res) => {
 // Admin: Delete Webshop Customer
 exports.adminDeleteCustomer = async (req, res) => {
   try {
-    const { id } = req.params;
-    await prisma.webshopCustomer.delete({
-      where: { id: parseInt(id) },
+    const customerId = parseInt(req.params.id);
+    if (!customerId || isNaN(customerId)) {
+      return res.status(400).json({ success: false, message: 'Invalid customer ID' });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      // Unlink orders so order records are preserved while removing foreign key constraint
+      await tx.webshopOrder.updateMany({
+        where: { webshopCustomerId: customerId },
+        data: { webshopCustomerId: null }
+      });
+
+      await tx.webshopCustomer.delete({
+        where: { id: customerId },
+      });
     });
+
     return res.status(200).json({ success: true, message: 'Customer deleted successfully' });
   } catch (error) {
     console.error('Admin delete webshop customer error:', error);
