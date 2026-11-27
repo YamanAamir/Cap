@@ -158,7 +158,7 @@ const ConfiguratorSettingsPage = () => {
     if (activeTier === 'basichue' && !allowedBasicPrograms.includes(activeProgram)) {
       setActiveTier('standard');
     }
-    const allowedPremiumPrograms = ['STX', 'HHX', 'HTX', 'HF', 'EUD', 'EUX'];
+    const allowedPremiumPrograms = ['STX', 'HHX', 'HTX', 'HF', 'EUD', 'EUX', 'STU'];
     if (activeTier === 'premium' && !allowedPremiumPrograms.includes(activeProgram)) {
       setActiveTier('standard');
     }
@@ -457,7 +457,7 @@ const ConfiguratorSettingsPage = () => {
                     return allowedPrograms.includes(activeProgram);
                   }
                   if (tier === 'premium') {
-                    const allowedPrograms = ['STX', 'HHX', 'HTX', 'HF', 'EUD', 'EUX'];
+                    const allowedPrograms = ['STX', 'HHX', 'HTX', 'HF', 'EUD', 'EUX', 'STU'];
                     return allowedPrograms.includes(activeProgram);
                   }
                   return true;

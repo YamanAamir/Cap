@@ -588,6 +588,76 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, changeCurrentEmbl
 
 
 
+    const getProgramSpecificSmykke = (metal) => {
+        const prog = program?.toLowerCase();
+        const isGold = metal === 'Guld';
+        if (isGold) {
+            switch (prog) {
+                case 'stx':
+                    return [
+                        { name: 'STX Smykke Simli Guld', icon: StxGoldDiamant },
+                        { name: 'STX Smykke Guld', icon: StxGold },
+                        { name: 'GUX Smykke Simli Guld', icon: GuxGoldDiamant },
+                        { name: 'GUX Smykke Guld', icon: GuxGold },
+                    ];
+                case 'gux':
+                    return [
+                        { name: 'GUX Smykke Simli Guld', icon: GuxGoldDiamant },
+                        { name: 'GUX Smykke Guld', icon: GuxGold },
+                    ];
+                case 'htx':
+                    return [
+                        { name: 'HTX Smykke Simli Guld', icon: HtxGoldDiam },
+                        { name: 'HTX Smykke Guld', icon: HtxGold },
+                    ];
+                case 'hhx':
+                    return [
+                        { name: 'HHX Smykke Simli Guld', icon: HhxGoldDiamant },
+                        { name: 'HHX Smykke Guld', icon: HhxGold },
+                    ];
+                case 'hf':
+                    return [
+                        { name: 'HF Smykke Simli Guld', icon: HfGoldDiamant },
+                        { name: 'HF Smykke Guld', icon: HfGold },
+                    ];
+                default:
+                    return [];
+            }
+        } else {
+            switch (prog) {
+                case 'stx':
+                    return [
+                        { name: 'STX Smykke Simli Sølv', icon: StxSilverDiamant },
+                        { name: 'STX Smykke Sølv', icon: StxSilver },
+                        { name: 'GUX Smykke Simli Sølv', icon: GuxSilverDiamant },
+                        { name: 'GUX Smykke Sølv', icon: GuxSilver },
+                    ];
+                case 'gux':
+                    return [
+                        { name: 'GUX Smykke Simli Sølv', icon: GuxSilverDiamant },
+                        { name: 'GUX Smykke Sølv', icon: GuxSilver },
+                    ];
+                case 'htx':
+                    return [
+                        { name: 'HTX Smykke Simli Sølv', icon: HtxSilverDiamant },
+                        { name: 'HTX Smykke Sølv', icon: HtxSilver },
+                    ];
+                case 'hhx':
+                    return [
+                        { name: 'HHX Smykke Simli Sølv', icon: HhxSilverDiamant },
+                        { name: 'HHX Smykke Sølv', icon: HhxSilver },
+                    ];
+                case 'hf':
+                    return [
+                        { name: 'HF Smykke Simli Sølv', icon: HfSilverDiamant },
+                        { name: 'HF Smykke Sølv', icon: HfSilver },
+                    ];
+                default:
+                    return [];
+            }
+        }
+    };
+
     // Define all options categorized by type and emblem
     const allTypeOptions = {
         Signature: {
@@ -629,16 +699,7 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, changeCurrentEmbl
                 { name: 'Node Guld', icon: NodeGold },
                 { name: 'Sport Guld', icon: SportGold },
                 { name: 'Teater Guld', icon: TeaterGold },
-                { name: 'STX Smykke Simli Guld', icon: StxGoldDiamant },
-                { name: 'STX Smykke Guld', icon: StxGold },
-                { name: 'HTX Smykke Simli Guld', icon: HtxGoldDiam },
-                { name: 'HTX Smykke Guld', icon: HtxGold },
-                { name: 'HHX Smykke Simli Guld', icon: HhxGoldDiamant },
-                { name: 'HHX Smykke Guld', icon: HhxGold },
-                { name: 'HF Smykke Simli Guld', icon: HfGoldDiamant },
-                { name: 'HF Smykke Guld', icon: HfGold },
-                { name: 'GUX Smykke Simli Guld', icon: GuxGoldDiamant },
-                { name: 'GUX Smykke Guld', icon: GuxGold },
+                ...getProgramSpecificSmykke('Guld'),
             ].filter(Boolean),
 
             Sølv: [
@@ -679,16 +740,7 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, changeCurrentEmbl
                 { name: 'Node Sølv', icon: NodeSilver },
                 { name: 'Sport Sølv', icon: SportSilver },
                 { name: 'Teater Sølv', icon: TeaterSilver },
-                { name: 'STX Smykke Simli Sølv', icon: StxSilverDiamant },
-                { name: 'STX Smykke Sølv', icon: StxSilver },
-                { name: 'HTX Smykke Simli Sølv', icon: HtxSilverDiamant },
-                { name: 'HTX Smykke Sølv', icon: HtxSilver },
-                { name: 'HHX Smykke Simli Sølv', icon: HhxSilverDiamant },
-                { name: 'HHX Smykke Sølv', icon: HhxSilver },
-                { name: 'HF Smykke Simli Sølv', icon: HfSilverDiamant },
-                { name: 'HF Smykke Sølv', icon: HfSilver },
-                { name: 'GUX Smykke Simli Sølv', icon: GuxSilverDiamant },
-                { name: 'GUX Smykke Sølv', icon: GuxSilver },
+                ...getProgramSpecificSmykke('Sølv'),
             ].filter(Boolean)
         },
 

@@ -134,6 +134,12 @@ import pauGold from '../assets/images/pau gold.webp';
 import pauSilver from '../assets/images/pau silver.webp';
 import ernæringsassistenGold from '../assets/images/ernaringsassisten gold.webp';
 import ernæringsassistenSilver from '../assets/images/ernaringsassisten silver.webp';
+import stuGold from '../assets/images/stu gold.jpg';
+import stuSilver from '../assets/images/stu silver.jpg';
+import stuGoldDiamant from '../assets/images/stu gold diamant.jpg';
+import stuSilverDiamant from '../assets/images/stu silver diamant.jpg';
+import traktorGuld from '../assets/images/traktorGuld.jpg';
+import traktorSolv from '../assets/images/traktorSolv.jpg';
 
 // prestige
 import JupiterGold from '../assets/images/Jupiter gold.webp';
@@ -329,49 +335,245 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
     ].filter(opt => isVisible(`Emblem_${opt.name}`));
 
     const getGoldEmblem = () => {
-        return [
-            { name: 'HHX Guld Simli', icon: HhxGoldDiamant },
-            { name: 'HHX Guld', icon: HhxGold },
-            { name: 'HTX Guld Simli', icon: HtxGoldDiam },
-            { name: 'HTX Guld', icon: HtxGold },
-            { name: 'STX Guld Simli', icon: StxGoldDiamant },
-            { name: 'STX Guld', icon: StxGold },
-            { name: 'HF Guld Simli', icon: HfGoldDiamant },
-            { name: 'HF Guld', icon: HfGold },
-            { name: 'EUD Guld', icon: EudGold },
-            { name: 'EUX Guld Simli', icon: EuxGoldDiamant },
-            { name: 'EUX Guld', icon: EuxGold },
-            { name: 'sosuassistent Guld', icon: sosuassistentGold },
-            { name: 'sosuhjælper Guld', icon: sosuhjælperGold },
-            { name: 'frisør Guld', icon: frisørGold },
-            { name: 'Kosmetolog Guld', icon: KosmetologGuld },
-            { name: 'pædagog Guld', icon: pædagogGold },
-            { name: 'pau Guld', icon: pauGold },
-            { name: 'ernæringsassistent Guld', icon: ernæringsassistenGold }
-        ];
+        switch (programNew?.toLowerCase()) {
+            case 'hhx':
+                return [
+                    { name: 'HHX Guld Simli', icon: HhxGoldDiamant },
+                    { name: 'HHX Guld', icon: HhxGold },
+                    { name: 'IB Guld', icon: IbGold },
+                    { name: 'IB Guld Simli', icon: IbGuldSimli },
+                ];
+            case 'htx':
+                return [
+                    { name: 'HTX Guld Simli', icon: HtxGoldDiam },
+                    { name: 'HTX Guld', icon: HtxGold },
+                    { name: 'Atom HTX Guld', icon: AtomHtxGold },
+                ];
+            case 'stx':
+                return [
+                    { name: 'STX Guld Simli', icon: StxGoldDiamant },
+                    { name: 'STX Guld', icon: StxGold },
+                    { name: 'IB Guld', icon: IbGold },
+                    { name: 'IB Guld Simli', icon: IbGuldSimli },
+                ];
+            case 'hf':
+                return [
+                    { name: 'HF Guld Simli', icon: HfGoldDiamant },
+                    { name: 'HF Guld', icon: HfGold },
+                    { name: 'IB Guld', icon: IbGold },
+                    { name: 'IB Guld Simli', icon: IbGuldSimli },
+                ];
+            case 'gux':
+                return [
+                    { name: 'GUX Smykke Simli Guld', icon: GuxGoldDiamant },
+                    { name: 'GUX Smykke Guld', icon: GuxGold },
+                ];
+            case 'eud':
+                return [
+                    { name: 'EUD Guld', icon: EudGold }
+                ];
+            case 'eux':
+                return [
+                    { name: 'EUX Guld Simli', icon: EuxGoldDiamant },
+                    { name: 'EUX Guld', icon: EuxGold }
+                ];
+            case 'sosuassistent':
+                return [
+                    { name: 'sosuassistent Guld', icon: sosuassistentGold }
+                ];
+            case 'sosuhjælper':
+                return [
+                    { name: 'sosuhjælper Guld', icon: sosuhjælperGold }
+                ];
+            case 'frisør':
+                return [
+                    { name: 'frisør Guld', icon: frisørGold }
+                ];
+            case 'kosmetolog':
+                return [
+                    { name: 'Kosmetolog Guld', icon: KosmetologGuld },
+                ];
+            case 'pædagog':
+                return [
+                    { name: 'pædagog Guld', icon: pædagogGold }
+                ];
+            case 'pau':
+                return [
+                    { name: 'pau Guld', icon: pauGold }
+                ];
+            case 'ernæringsassistent':
+            case 'ernæringsassisten':
+                return [
+                    { name: 'ernæringsassistent Guld', icon: ernæringsassistenGold }
+                ];
+            case 'stu':
+                return [
+                    { name: 'STU Guld Simli', icon: stuGoldDiamant },
+                    { name: 'STU Guld', icon: stuGold }
+                ];
+            case 'landmand':
+                return [
+                    { name: 'traktor Guld', icon: traktorGuld }
+                ];
+            default:
+                return [];
+        }
     };
 
     const getSilverEmblem = () => {
-        return [
-            { name: 'HHX Sølv Simli', icon: HhxSilverDiamant },
-            { name: 'HHX Sølv', icon: HhxSilver },
-            { name: 'HTX Sølv Simli', icon: HtxSilverDiamant },
-            { name: 'HTX Sølv', icon: HtxSilver },
-            { name: 'STX Sølv Simli', icon: StxSilverDiamant },
-            { name: 'STX Sølv', icon: StxSilver },
-            { name: 'HF Sølv Simli', icon: HfSilverDiamant },
-            { name: 'HF Sølv', icon: HfSilver },
-            { name: 'EUD Sølv', icon: EudSilver },
-            { name: 'EUX Sølv Simli', icon: EuxSilverDiamant },
-            { name: 'EUX Sølv', icon: EuxSilver },
-            { name: 'sosuassistent Sølv', icon: sosuassistentSilver },
-            { name: 'sosuhjælper Sølv', icon: sosuhjælperSilver },
-            { name: 'frisør Sølv', icon: frisørSilver },
-            { name: 'Kosmetolog Sølv', icon: KosmetologSølv },
-            { name: 'pædagog Sølv', icon: pædagogSilver },
-            { name: 'pau Sølv', icon: pauSilver },
-            { name: 'ernæringsassistent Sølv', icon: ernæringsassistenSilver }
-        ];
+        switch (programNew?.toLowerCase()) {
+            case 'hhx':
+                return [
+                    { name: 'HHX Sølv Simli', icon: HhxSilverDiamant },
+                    { name: 'HHX Sølv', icon: HhxSilver },
+                    { name: 'IB Sølv', icon: IbSilver },
+                    { name: 'IB Sølv Simli', icon: IbSølvSimli },
+                ];
+            case 'htx':
+                return [
+                    { name: 'HTX Sølv Simli', icon: HtxSilverDiamant },
+                    { name: 'HTX Sølv', icon: HtxSilver },
+                    { name: 'Atom HTX Sølv', icon: AtomHtxSilver },
+                ];
+            case 'stx':
+                return [
+                    { name: 'STX Sølv Simli', icon: StxSilverDiamant },
+                    { name: 'STX Sølv', icon: StxSilver },
+                    { name: 'IB Sølv', icon: IbSilver },
+                    { name: 'IB Sølv Simli', icon: IbSølvSimli },
+                ];
+            case 'hf':
+                return [
+                    { name: 'HF Sølv Simli', icon: HfSilverDiamant },
+                    { name: 'HF Sølv', icon: HfSilver },
+                    { name: 'IB Sølv', icon: IbSilver },
+                    { name: 'IB Sølv Simli', icon: IbSølvSimli },
+                ];
+            case 'gux':
+                return [
+                    { name: 'GUX Smykke Simli Sølv', icon: GuxSilverDiamant },
+                    { name: 'GUX Smykke Sølv', icon: GuxSilver },
+                ];
+            case 'eud':
+                return [
+                    { name: 'EUD Sølv', icon: EudSilver }
+                ];
+            case 'eux':
+                return [
+                    { name: 'EUX Sølv Simli', icon: EuxSilverDiamant },
+                    { name: 'EUX Sølv', icon: EuxSilver }
+                ];
+            case 'sosuassistent':
+                return [
+                    { name: 'sosuassistent Sølv', icon: sosuassistentSilver }
+                ];
+            case 'sosuhjælper':
+                return [
+                    { name: 'sosuhjælper Sølv', icon: sosuhjælperSilver }
+                ];
+            case 'frisør':
+                return [
+                    { name: 'frisør Sølv', icon: frisørSilver }
+                ];
+            case 'kosmetolog':
+                return [
+                    { name: 'Kosmetolog Sølv', icon: KosmetologSølv },
+                ];
+            case 'pædagog':
+                return [
+                    { name: 'pædagog Sølv', icon: pædagogSilver }
+                ];
+            case 'pau':
+                return [
+                    { name: 'pau Sølv', icon: pauSilver }
+                ];
+            case 'ernæringsassistent':
+            case 'ernæringsassisten':
+                return [
+                    { name: 'ernæringsassistent Sølv', icon: ernæringsassistenSilver }
+                ];
+            case 'stu':
+                return [
+                    { name: 'STU Sølv Simli', icon: stuSilverDiamant },
+                    { name: 'STU Sølv', icon: stuSilver }
+                ];
+            case 'landmand':
+                return [
+                    { name: 'traktor Sølv', icon: traktorSolv }
+                ];
+            default:
+                return [];
+        }
+    };
+
+    const getProgramSpecificSmykke = (metal) => {
+        const prog = programNew?.toLowerCase();
+        const isGold = metal === 'Guld';
+        if (isGold) {
+            switch (prog) {
+                case 'stx':
+                    return [
+                        { name: 'STX Smykke Simli Guld', icon: StxGoldDiamant },
+                        { name: 'STX Smykke Guld', icon: StxGold },
+                        { name: 'GUX Smykke Simli Guld', icon: GuxGoldDiamant },
+                        { name: 'GUX Smykke Guld', icon: GuxGold },
+                    ];
+                case 'gux':
+                    return [
+                        { name: 'GUX Smykke Simli Guld', icon: GuxGoldDiamant },
+                        { name: 'GUX Smykke Guld', icon: GuxGold },
+                    ];
+                case 'htx':
+                    return [
+                        { name: 'HTX Smykke Simli Guld', icon: HtxGoldDiam },
+                        { name: 'HTX Smykke Guld', icon: HtxGold },
+                    ];
+                case 'hhx':
+                    return [
+                        { name: 'HHX Smykke Simli Guld', icon: HhxGoldDiamant },
+                        { name: 'HHX Smykke Guld', icon: HhxGold },
+                    ];
+                case 'hf':
+                    return [
+                        { name: 'HF Smykke Simli Guld', icon: HfGoldDiamant },
+                        { name: 'HF Smykke Guld', icon: HfGold },
+                    ];
+                default:
+                    return [];
+            }
+        } else {
+            switch (prog) {
+                case 'stx':
+                    return [
+                        { name: 'STX Smykke Simli Sølv', icon: StxSilverDiamant },
+                        { name: 'STX Smykke Sølv', icon: StxSilver },
+                        { name: 'GUX Smykke Simli Sølv', icon: GuxSilverDiamant },
+                        { name: 'GUX Smykke Sølv', icon: GuxSilver },
+                    ];
+                case 'gux':
+                    return [
+                        { name: 'GUX Smykke Simli Sølv', icon: GuxSilverDiamant },
+                        { name: 'GUX Smykke Sølv', icon: GuxSilver },
+                    ];
+                case 'htx':
+                    return [
+                        { name: 'HTX Smykke Simli Sølv', icon: HtxSilverDiamant },
+                        { name: 'HTX Smykke Sølv', icon: HtxSilver },
+                    ];
+                case 'hhx':
+                    return [
+                        { name: 'HHX Smykke Simli Sølv', icon: HhxSilverDiamant },
+                        { name: 'HHX Smykke Sølv', icon: HhxSilver },
+                    ];
+                case 'hf':
+                    return [
+                        { name: 'HF Smykke Simli Sølv', icon: HfSilverDiamant },
+                        { name: 'HF Smykke Sølv', icon: HfSilver },
+                    ];
+                default:
+                    return [];
+            }
+        }
     };
 
     const allTypeOptions = {
@@ -414,17 +616,8 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
                 { name: 'Node Guld', icon: NodeGold },
                 { name: 'Sport Guld', icon: SportGold },
                 { name: 'Teater Guld', icon: TeaterGold },
-                { name: 'STX Smykke Simli Guld', icon: StxGoldDiamant },
-                { name: 'STX Smykke Guld', icon: StxGold },
-                { name: 'HTX Smykke Simli Guld', icon: HtxGoldDiam },
-                { name: 'HTX Smykke Guld', icon: HtxGold },
-                { name: 'HHX Smykke Simli Guld', icon: HhxGoldDiamant },
-                { name: 'HHX Smykke Guld', icon: HhxGold },
-                { name: 'HF Smykke Simli Guld', icon: HfGoldDiamant },
-                { name: 'HF Smykke Guld', icon: HfGold },
-                { name: 'GUX Smykke Simli Guld', icon: GuxGoldDiamant },
-                { name: 'GUX Smykke Guld', icon: GuxGold },
-            ],
+                ...getProgramSpecificSmykke('Guld'),
+            ].filter(Boolean).filter((item, index, self) => index === self.findIndex(t => t.name === item.name)),
             Sølv: [
                 { name: 'Danmark', icon: Denmark },
                 { name: 'Sweden', icon: Sweden },
@@ -463,17 +656,8 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
                 { name: 'Node Sølv', icon: NodeSilver },
                 { name: 'Sport Sølv', icon: SportSilver },
                 { name: 'Teater Sølv', icon: TeaterSilver },
-                { name: 'STX Smykke Simli Sølv', icon: StxSilverDiamant },
-                { name: 'STX Smykke Sølv', icon: StxSilver },
-                { name: 'HTX Smykke Simli Sølv', icon: HtxSilverDiamant },
-                { name: 'HTX Smykke Sølv', icon: HtxSilver },
-                { name: 'HHX Smykke Simli Sølv', icon: HhxSilverDiamant },
-                { name: 'HHX Smykke Sølv', icon: HhxSilver },
-                { name: 'HF Smykke Simli Sølv', icon: HfSilverDiamant },
-                { name: 'HF Smykke Sølv', icon: HfSilver },
-                { name: 'GUX Smykke Simli Sølv', icon: GuxSilverDiamant },
-                { name: 'GUX Smykke Sølv', icon: GuxSilver },
-            ]
+                ...getProgramSpecificSmykke('Sølv'),
+            ].filter(Boolean).filter((item, index, self) => index === self.findIndex(t => t.name === item.name))
         },
         Prestige: {
             Guld: [
