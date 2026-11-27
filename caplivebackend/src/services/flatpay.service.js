@@ -42,6 +42,7 @@ const createChargeSession = async ({
   currency = 'DKK',
   customer = {},
   orderLines = [],
+  settle = (process.env.FLATPAY_AUTO_CAPTURE !== 'false'),
   acceptUrl,
   cancelUrl
 }) => {
@@ -59,6 +60,7 @@ const createChargeSession = async ({
         phone: customer.phone || customer.phoneNumber || ''
       }
     },
+    settle: typeof settle === 'boolean' ? settle : true,
     accept_url: acceptUrl,
     cancel_url: cancelUrl
   };
