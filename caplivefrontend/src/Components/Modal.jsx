@@ -25,7 +25,7 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
   const [discountLoading, setDiscountLoading] = useState(false);
   const [discountSettings, setDiscountSettings] = useState({
     isEnabled: true,
-    disabledMessage: 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.',
+    disabledMessage: 'Rabatkoder kan ikke kombineres med andre tilbud eller nedsatte priser.',
   });
   const [priceConfig, setPriceConfig] = useState(null);
   const [deliverySettings, setDeliverySettings] = useState({ "Denmark": 79, "Grønland": 348 });
@@ -376,7 +376,7 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
     if (!discountCodeInput.trim()) return;
     if (discountSettings.isEnabled === false) {
       setAppliedDiscount(null);
-      setDiscountError(discountSettings.disabledMessage || 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.');
+      setDiscountError(discountSettings.disabledMessage || 'Rabatkoder kan ikke kombineres med andre tilbud eller nedsatte priser.');
       return;
     }
     setDiscountLoading(true);
@@ -466,7 +466,7 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
   // Handle order submission
   const handleConfirmOrder = async () => {
     if (!discountSettings.isEnabled && discountCodeInput.trim()) {
-      alert(discountSettings.disabledMessage || 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.');
+      alert(discountSettings.disabledMessage || 'Rabatkoder kan ikke kombineres med andre tilbud eller nedsatte priser.');
       return;
     }
     setIsLoading(true);
@@ -1131,11 +1131,11 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
               <h3 className="text-lg font-bold text-gray-800">Rabatkode</h3>
             </div>
 
-            {!discountSettings.isEnabled && (
+            {/* {!discountSettings.isEnabled && (
               <div className="mb-3 p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-lg text-xs font-medium leading-relaxed">
-                ⚠️ {discountSettings.disabledMessage || 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.'}
+                ⚠️ {discountSettings.disabledMessage || 'Rabatkoder kan ikke kombineres med andre tilbud eller nedsatte priser.'}
               </div>
-            )}
+            )} */}
 
             <div className="flex gap-2">
               <input
@@ -1453,7 +1453,7 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
                   onClick={() => {
                     if (currentStep === 0) {
                       if (!discountSettings.isEnabled && discountCodeInput.trim()) {
-                        setDiscountError(discountSettings.disabledMessage || 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.');
+                        setDiscountError(discountSettings.disabledMessage || 'Rabatkoder kan ikke kombineres med andre tilbud eller nedsatte priser.');
                         return;
                       }
                     }

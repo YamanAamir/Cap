@@ -34,10 +34,10 @@ export const getSmsCampaignBySlug = async (slug) => {
 export const getDiscountSettings = async () => {
   try {
     const res = await fetch(`${getBaseUrl()}/marketing/discount-settings`);
-    if (!res.ok) return { isEnabled: true, disabledMessage: 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.' };
+    if (!res.ok) return { isEnabled: true, disabledMessage: 'Rabatkoder kan ikke kombineres med andre tilbud eller nedsatte priser.' };
     return await res.json();
   } catch (err) {
-    return { isEnabled: true, disabledMessage: 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.' };
+    return { isEnabled: true, disabledMessage: 'Rabatkoder kan ikke kombineres med andre tilbud eller nedsatte priser.' };
   }
 };
 

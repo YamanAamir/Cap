@@ -193,7 +193,7 @@ const getStatusBySlug = async (slug) => {
   return prisma.orderStatus.findUnique({ where: { slug } });
 };
 
-const DEFAULT_DISCOUNT_DISABLED_MESSAGE = "Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.";
+const DEFAULT_DISCOUNT_DISABLED_MESSAGE = "Rabatkoder kan ikke kombineres med andre tilbud eller nedsatte priser.";
 
 const getDiscountSettings = async () => {
   try {
@@ -392,7 +392,7 @@ const sendProductionBatch = async (batchId, adminUserId, overrides = {}) => {
   const recipient = overrides.recipientEmail || batch.recipientEmail;
   const subject = overrides.emailSubject || batch.emailSubject;
   const body = overrides.emailBody || batch.emailBody;
-  
+
   const sendExcel = overrides.sendExcel !== undefined ? overrides.sendExcel : true;
   const sendZip = overrides.sendZip !== undefined ? overrides.sendZip : true;
 
@@ -674,7 +674,7 @@ const getDashboardStats = async (query = {}) => {
   installmentOrders.forEach(o => {
     let details = o.installmentDetails;
     if (typeof details === 'string') {
-      try { details = JSON.parse(details); } catch(e) {}
+      try { details = JSON.parse(details); } catch (e) { }
     }
     details = details || {};
 
@@ -759,7 +759,7 @@ const getDashboardStats = async (query = {}) => {
 };
 
 module.exports = {
-  
+
   upsertCustomerFromOrder,
   getStatusBySlug,
   applyDiscountCode,

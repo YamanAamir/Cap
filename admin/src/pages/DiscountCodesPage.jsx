@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  getDiscountCodes, 
-  createDiscountCode, 
-  updateDiscountCode, 
+import {
+  getDiscountCodes,
+  createDiscountCode,
+  updateDiscountCode,
   deleteDiscountCode,
   getDiscountSettings,
   updateDiscountSettings
@@ -17,15 +17,15 @@ const DiscountCodesPage = () => {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState('');
-  
+
   // Create / Edit Form State
   const [form, setForm] = useState({ code: '', type: 'PERCENTAGE', value: 10, expiresAt: '', phoneNumber: '', maxUses: '' });
   const [saving, setSaving] = useState(false);
-  
+
   // Edit Modal State
   const [editingCode, setEditingCode] = useState(null);
   const [editForm, setEditForm] = useState({ code: '', type: 'PERCENTAGE', value: 10, expiresAt: '', phoneNumber: '', maxUses: '' });
-  
+
   // Delete Modal State
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, code: null });
   const [deleting, setDeleting] = useState(false);
@@ -41,7 +41,7 @@ const DiscountCodesPage = () => {
   // Global Discount Settings
   const [discountSettings, setDiscountSettings] = useState({
     isEnabled: true,
-    disabledMessage: 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.'
+    disabledMessage: 'Rabatkoder kan ikke kombineres med andre tilbud eller nedsatte priser.'
   });
   const [savingSettings, setSavingSettings] = useState(false);
 
@@ -71,7 +71,7 @@ const DiscountCodesPage = () => {
         if (settingsData) {
           setDiscountSettings({
             isEnabled: settingsData.isEnabled !== false,
-            disabledMessage: settingsData.disabledMessage || 'Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat.'
+            disabledMessage: settingsData.disabledMessage || 'Rabatkoder kan ikke kombineres med andre tilbud eller nedsatte priser.'
           });
         }
       })
@@ -88,9 +88,9 @@ const DiscountCodesPage = () => {
     setSavingSettings(true);
     try {
       await updateDiscountSettings(updated);
-      toast.success(checked ? 'Rabatkoder er nu aktiveret' : 'Rabatkoder er nu deaktiveret');
+      toast.success(checked ? 'Discount codes are now enabled' : 'Discount codes are now disabled');
     } catch (err) {
-      toast.error('Kunne ikke gemme indstillinger');
+      toast.error('Failed to save settings');
       setDiscountSettings(prev => ({ ...prev, isEnabled: !checked }));
     } finally {
       setSavingSettings(false);
@@ -101,9 +101,9 @@ const DiscountCodesPage = () => {
     setSavingSettings(true);
     try {
       await updateDiscountSettings(discountSettings);
-      toast.success('Rabatkode-indstillinger er gemt');
+      toast.success('Discount code settings saved successfully');
     } catch (err) {
-      toast.error('Kunne ikke gemme indstillinger');
+      toast.error('Failed to save settings');
     } finally {
       setSavingSettings(false);
     }
@@ -178,8 +178,8 @@ const DiscountCodesPage = () => {
     }
   };
 
-  const filteredCodes = codes.filter(c => 
-    c.code.toLowerCase().includes(search.toLowerCase()) || 
+  const filteredCodes = codes.filter(c =>
+    c.code.toLowerCase().includes(search.toLowerCase()) ||
     (c.phoneNumber && c.phoneNumber.includes(search))
   );
 
@@ -205,29 +205,29 @@ const DiscountCodesPage = () => {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <h3 className="text-base font-bold text-slate-800">Global Rabatkoder Status</h3>
+              <h3 className="text-base font-bold text-slate-800">Global Discount Codes Status</h3>
               <span className={cn(
                 "px-2.5 py-0.5 rounded-full text-xs font-bold uppercase",
-                discountSettings.isEnabled 
-                  ? "bg-emerald-100 text-emerald-800" 
+                discountSettings.isEnabled
+                  ? "bg-emerald-100 text-emerald-800"
                   : "bg-red-100 text-red-800"
               )}>
-                {discountSettings.isEnabled ? 'Aktiveret' : 'Deaktiveret'}
+                {discountSettings.isEnabled ? 'ACTIVE' : 'DISABLED'}
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Styr om rabatkoder kan anvendes i checkout på tværs af hele webshoppen.
+              Control whether discount codes can be used at checkout across the entire webshop.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <span className="text-xs font-bold text-slate-600">
-              {discountSettings.isEnabled ? 'Rabatkoder Aktive' : 'Rabatkoder Slået Fra'}
+              {discountSettings.isEnabled ? 'Discount Codes Enabled' : 'Discount Codes Disabled'}
             </span>
             <label className="relative inline-flex items-center cursor-pointer">
-              <input 
-                type="checkbox" 
-                className="sr-only" 
+              <input
+                type="checkbox"
+                className="sr-only"
                 checked={discountSettings.isEnabled}
                 onChange={(e) => handleToggleDiscountEnabled(e.target.checked)}
                 disabled={savingSettings}
@@ -243,14 +243,14 @@ const DiscountCodesPage = () => {
         {!discountSettings.isEnabled && (
           <div className="mt-4 pt-4 border-t border-slate-100 animate-in fade-in duration-200">
             <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Besked der vises til kunden under checkout:
+              Message displayed to the customer during checkout:
             </label>
             <div className="flex flex-col sm:flex-row gap-3">
-              <input 
+              <input
                 type="text"
                 value={discountSettings.disabledMessage}
                 onChange={(e) => setDiscountSettings(prev => ({ ...prev, disabledMessage: e.target.value }))}
-                placeholder="Rabatkoder er ikke længere gyldige, da priserne allerede er nedsat."
+                placeholder="Rabatkoder kan ikke kombineres med andre tilbud eller nedsatte priser."
                 className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-500 bg-white"
               />
               <button
@@ -259,16 +259,16 @@ const DiscountCodesPage = () => {
                 disabled={savingSettings}
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors shadow-sm disabled:opacity-50 whitespace-nowrap"
               >
-                {savingSettings ? 'Gemmer...' : 'Gem Besked'}
+                {savingSettings ? 'Saving...' : 'Save Message'}
               </button>
             </div>
             <p className="text-[11px] text-slate-500 mt-1.5">
-              Denne besked vises direkte ved rabatkode-feltet, og kunden kan ikke fortsætte før de rydder feltet.
+              This message appears directly next to the discount code field, and the customer cannot continue until they clear the field.
             </p>
           </div>
         )}
       </div>
-      
+
       {/* Top Controls */}
       <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
         <div className="relative w-full md:w-[300px]">
@@ -281,7 +281,7 @@ const DiscountCodesPage = () => {
             className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
         </div>
-        <button 
+        <button
           onClick={() => { setShowForm(!showForm); setEditingCode(null); }}
           className={cn(
             "flex items-center gap-2 text-white text-xs font-bold px-4 py-2.5 rounded shadow-sm transition-colors",
@@ -299,19 +299,19 @@ const DiscountCodesPage = () => {
           <form onSubmit={handleCreate} className="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">Coupon Code</label>
-              <input 
-                placeholder="e.g. SUMMER25" 
-                value={form.code} 
-                onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })} 
-                required 
+              <input
+                placeholder="e.g. SUMMER25"
+                value={form.code}
+                onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })}
+                required
                 className="w-full px-3 py-2 border border-slate-200 rounded text-sm focus:outline-none focus:border-blue-500 bg-white"
               />
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">Discount Type</label>
-              <select 
-                value={form.type} 
-                onChange={e => setForm({ ...form, type: e.target.value })} 
+              <select
+                value={form.type}
+                onChange={e => setForm({ ...form, type: e.target.value })}
                 className="w-full px-3 py-2 border border-slate-200 rounded text-sm focus:outline-none focus:border-blue-500 bg-white"
               >
                 <option value="PERCENTAGE">Percentage (%)</option>
@@ -320,33 +320,33 @@ const DiscountCodesPage = () => {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">Value</label>
-              <input 
-                type="number" 
-                value={form.value} 
-                onChange={e => setForm({ ...form, value: e.target.value })} 
-                required 
+              <input
+                type="number"
+                value={form.value}
+                onChange={e => setForm({ ...form, value: e.target.value })}
+                required
                 min="1"
                 className="w-full px-3 py-2 border border-slate-200 rounded text-sm focus:outline-none focus:border-blue-500 bg-white"
               />
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">Max Uses (Limit)</label>
-              <input 
-                type="number" 
+              <input
+                type="number"
                 placeholder="Unlimited"
-                value={form.maxUses} 
-                onChange={e => setForm({ ...form, maxUses: e.target.value })} 
+                value={form.maxUses}
+                onChange={e => setForm({ ...form, maxUses: e.target.value })}
                 min="1"
                 className="w-full px-3 py-2 border border-slate-200 rounded text-sm focus:outline-none focus:border-blue-500 bg-white"
               />
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">Expiry Date</label>
-              <input 
-                type="date" 
-                value={form.expiresAt} 
-                onChange={e => setForm({ ...form, expiresAt: e.target.value })} 
-                required 
+              <input
+                type="date"
+                value={form.expiresAt}
+                onChange={e => setForm({ ...form, expiresAt: e.target.value })}
+                required
                 className="w-full px-3 py-2 border border-slate-200 rounded text-sm focus:outline-none focus:border-blue-500 bg-white"
               />
             </div>
@@ -367,8 +367,8 @@ const DiscountCodesPage = () => {
               <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
                 <Edit2 className="w-4 h-4 text-blue-600" /> Edit Coupon #{editingCode.id}
               </h3>
-              <button 
-                onClick={() => setEditingCode(null)} 
+              <button
+                onClick={() => setEditingCode(null)}
                 className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded"
               >
                 <X className="w-5 h-5" />
@@ -379,20 +379,20 @@ const DiscountCodesPage = () => {
               <div className="p-5 sm:p-6 space-y-4 overflow-y-auto custom-scrollbar flex-1">
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Coupon Code</label>
-                  <input 
+                  <input
                     type="text"
-                    value={editForm.code} 
-                    onChange={e => setEditForm({ ...editForm, code: e.target.value.toUpperCase() })} 
-                    required 
+                    value={editForm.code}
+                    onChange={e => setEditForm({ ...editForm, code: e.target.value.toUpperCase() })}
+                    required
                     className="w-full px-3 py-2 border border-slate-200 rounded text-sm font-mono font-bold focus:outline-none focus:border-blue-500"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1">Discount Type</label>
-                    <select 
-                      value={editForm.type} 
-                      onChange={e => setEditForm({ ...editForm, type: e.target.value })} 
+                    <select
+                      value={editForm.type}
+                      onChange={e => setEditForm({ ...editForm, type: e.target.value })}
                       className="w-full px-3 py-2 border border-slate-200 rounded text-sm focus:outline-none focus:border-blue-500 bg-white"
                     >
                       <option value="PERCENTAGE">Percentage (%)</option>
@@ -401,11 +401,11 @@ const DiscountCodesPage = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1">Value</label>
-                    <input 
-                      type="number" 
-                      value={editForm.value} 
-                      onChange={e => setEditForm({ ...editForm, value: e.target.value })} 
-                      required 
+                    <input
+                      type="number"
+                      value={editForm.value}
+                      onChange={e => setEditForm({ ...editForm, value: e.target.value })}
+                      required
                       min="1"
                       className="w-full px-3 py-2 border border-slate-200 rounded text-sm focus:outline-none focus:border-blue-500"
                     />
@@ -414,22 +414,22 @@ const DiscountCodesPage = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1">Max Uses (Limit)</label>
-                    <input 
-                      type="number" 
+                    <input
+                      type="number"
                       placeholder="Unlimited"
-                      value={editForm.maxUses} 
-                      onChange={e => setEditForm({ ...editForm, maxUses: e.target.value })} 
+                      value={editForm.maxUses}
+                      onChange={e => setEditForm({ ...editForm, maxUses: e.target.value })}
                       min="1"
                       className="w-full px-3 py-2 border border-slate-200 rounded text-sm focus:outline-none focus:border-blue-500"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1">Expiry Date</label>
-                    <input 
-                      type="date" 
-                      value={editForm.expiresAt} 
-                      onChange={e => setEditForm({ ...editForm, expiresAt: e.target.value })} 
-                      required 
+                    <input
+                      type="date"
+                      value={editForm.expiresAt}
+                      onChange={e => setEditForm({ ...editForm, expiresAt: e.target.value })}
+                      required
                       className="w-full px-3 py-2 border border-slate-200 rounded text-sm focus:outline-none focus:border-blue-500"
                     />
                   </div>
@@ -437,15 +437,15 @@ const DiscountCodesPage = () => {
               </div>
 
               <div className="p-4 sm:p-5 border-t border-slate-100 flex items-center justify-end gap-3 shrink-0 bg-slate-50">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setEditingCode(null)}
                   className="px-4 py-2 rounded text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors"
                 >
                   Cancel
                 </button>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={saving}
                   className="flex items-center gap-2 bg-[#1e3a8a] text-white text-sm font-bold px-5 py-2 rounded shadow-sm hover:bg-blue-800 transition-colors disabled:opacity-50"
                 >
@@ -481,7 +481,7 @@ const DiscountCodesPage = () => {
                 const usedCount = c.orders ? c.orders.length : (c.usedAt ? 1 : 0);
                 const limitDisplay = c.maxUses !== null && c.maxUses !== undefined ? c.maxUses : (c.phoneNumber ? '1' : '∞');
                 const isMenuOpen = activeMenuId === c.id;
-                
+
                 return (
                   <tr key={c.id} className="hover:bg-slate-50/50 transition-colors relative">
                     <td className="px-6 py-4 text-slate-700 font-medium">{c.id}</td>
@@ -491,20 +491,20 @@ const DiscountCodesPage = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-slate-800 font-bold">
-                       {usedCount} <span className="text-slate-400 font-normal ml-1">/ {limitDisplay}</span>
+                      {usedCount} <span className="text-slate-400 font-normal ml-1">/ {limitDisplay}</span>
                     </td>
                     <td className="px-6 py-4 text-slate-700">{usedCount}</td>
                     <td className="px-6 py-4 text-slate-700">advance</td>
                     <td className="px-6 py-4">
-                       <div className="flex flex-col">
-                         <span className="text-slate-700">
-                           {new Date(c.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                         </span>
-                         <span className="text-[10px] text-slate-400 font-medium mt-0.5">12:00 AM</span>
-                       </div>
+                      <div className="flex flex-col">
+                        <span className="text-slate-700">
+                          {new Date(c.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-medium mt-0.5">12:00 AM</span>
+                      </div>
                     </td>
                     <td className="px-6 py-4 text-center relative">
-                      <button 
+                      <button
                         onClick={(e) => {
                           e.stopPropagation();
                           setActiveMenuId(isMenuOpen ? null : c.id);
@@ -520,7 +520,7 @@ const DiscountCodesPage = () => {
 
                       {/* Dropdown Action Menu */}
                       {isMenuOpen && (
-                        <div 
+                        <div
                           ref={menuRef}
                           className="absolute right-6 top-10 w-36 bg-white border border-slate-200 rounded-lg shadow-xl py-1 z-50 text-left animate-in fade-in zoom-in-95 duration-150"
                         >
@@ -589,7 +589,7 @@ const DiscountCodesPage = () => {
           >
             Previous
           </button>
-          
+
           {/* Page numbers list */}
           {Array.from({ length: totalPages }, (_, i) => i + 1)
             .filter(page => {
