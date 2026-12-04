@@ -158,10 +158,6 @@ const ConfiguratorSettingsPage = () => {
     if (activeTier === 'basichue' && !allowedBasicPrograms.includes(activeProgram)) {
       setActiveTier('standard');
     }
-    const allowedPremiumPrograms = ['STX', 'HHX', 'HTX', 'HF', 'EUD', 'EUX', 'STU'];
-    if (activeTier === 'premium' && !allowedPremiumPrograms.includes(activeProgram)) {
-      setActiveTier('standard');
-    }
   }, [activeProgram, activeTier]);
 
   const fetchSettings = async () => {
@@ -454,10 +450,6 @@ const ConfiguratorSettingsPage = () => {
                 .filter(tier => {
                   if (tier === 'basichue') {
                     const allowedPrograms = ['STX', 'HHX', 'HTX', 'HF', 'EUD', 'EUX'];
-                    return allowedPrograms.includes(activeProgram);
-                  }
-                  if (tier === 'premium') {
-                    const allowedPrograms = ['STX', 'HHX', 'HTX', 'HF', 'EUD', 'EUX', 'STU'];
                     return allowedPrograms.includes(activeProgram);
                   }
                   return true;

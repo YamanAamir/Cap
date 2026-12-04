@@ -19,6 +19,8 @@ import Pakistan from '../assets/Countries/pakistan.webp';
 import Sweden from '../assets/Countries/sweden.webp';
 import Turkey from '../assets/Countries/turkey.webp';
 import Greenland from '../assets/Countries/greenland.webp';
+import Ghana from '../assets/Countries/ghana.webp';
+import Tunisia from '../assets/Countries/tunisia.webp';
 import StxSilver from '../assets/images/stx silv.webp';
 import StxSilverDiamant from '../assets/images/stx silver diamant.webp';
 import StxGoldDiamant from '../assets/images/Stx gold diamant.webp';
@@ -52,10 +54,26 @@ import MerkurstavSilver from '../assets/images/merkurstav silver.webp';
 import MerkurstavGoldDiamant from '../assets/images/merkurstav gold diamant.webp';
 import MerkurstavGold from '../assets/images/merkurstav gold.webp';
 
-import GuxGold from '../assets/images/gux gold.webp';
-import GuxGoldDiamant from '../assets/images/gux gold diamant.webp';
-import GuxSilver from '../assets/images/gux silver.webp';
-import GuxSilverDiamant from '../assets/images/gux silver diamant.webp';
+import GuxGold from '../assets/images/smykke_gux_gold.webp';
+import GuxGoldDiamant from '../assets/images/smykke_gux_gold_diamant.webp';
+import GuxSilver from '../assets/images/smykke_gux_silver.webp';
+import GuxSilverDiamant from '../assets/images/smykke_gux_silver_diamant.webp';
+import SmykkeStxGold from '../assets/images/smykke_stx_gold.webp';
+import SmykkeStxGoldDiamant from '../assets/images/smykke_stx_gold_diamant.webp';
+import SmykkeStxSilver from '../assets/images/smykke_stx_silver.webp';
+import SmykkeStxSilverDiamant from '../assets/images/smykke_stx_silver_diamant.webp';
+import SmykkeHtxGold from '../assets/images/smykke_htx_gold.webp';
+import SmykkeHtxGoldDiamant from '../assets/images/smykke_htx_gold_diamant.webp';
+import SmykkeHtxSilver from '../assets/images/smykke_htx_silver.webp';
+import SmykkeHtxSilverDiamant from '../assets/images/smykke_htx_silver_diamant.webp';
+import SmykkeHhxGold from '../assets/images/smykke_hhx_gold.webp';
+import SmykkeHhxGoldDiamant from '../assets/images/smykke_hhx_gold_diamant.webp';
+import SmykkeHhxSilver from '../assets/images/smykke_hhx_silver.webp';
+import SmykkeHhxSilverDiamant from '../assets/images/smykke_hhx_silver_diamant.webp';
+import SmykkeHfGold from '../assets/images/smykke_hf_gold.webp';
+import SmykkeHfGoldDiamant from '../assets/images/smykke_hf_gold_diamant.webp';
+import SmykkeHfSilver from '../assets/images/smykke_hf_silver.webp';
+import SmykkeHfSilverDiamant from '../assets/images/smykke_hf_silver_diamant.webp';
 import HjerteGuld from '../assets/images/hjerte guld.webp';
 import HjerteSilv from '../assets/images/hjerte silv.webp';
 import AhornbladGold from '../assets/images/Ahornblad gold.webp';
@@ -693,6 +711,8 @@ const getSilverEmblem = () => {
         { name: 'Bosnien', icon: Bosnia },
         { name: 'Marokko', icon: Morocco },
         { name: 'Grønland', icon: Greenland },
+        { name: 'Ghana', icon: Ghana },
+        { name: 'Tunisia', icon: Tunisia },
     ];
 
     const getProgramSpecificSmykke = (metal) => {
@@ -702,8 +722,8 @@ const getSilverEmblem = () => {
             switch (prog) {
                 case 'stx':
                     return [
-                        { name: 'STX Smykke Simli Guld', icon: StxGoldDiamant },
-                        { name: 'STX Smykke Guld', icon: StxGold },
+                        { name: 'STX Smykke Simli Guld', icon: SmykkeStxGoldDiamant },
+                        { name: 'STX Smykke Guld', icon: SmykkeStxGold },
                         { name: 'GUX Smykke Simli Guld', icon: GuxGoldDiamant },
                         { name: 'GUX Smykke Guld', icon: GuxGold },
                     ];
@@ -714,18 +734,18 @@ const getSilverEmblem = () => {
                     ];
                 case 'htx':
                     return [
-                        { name: 'HTX Smykke Simli Guld', icon: HtxGoldDiam },
-                        { name: 'HTX Smykke Guld', icon: HtxGold },
+                        { name: 'HTX Smykke Simli Guld', icon: SmykkeHtxGoldDiamant },
+                        { name: 'HTX Smykke Guld', icon: SmykkeHtxGold },
                     ];
                 case 'hhx':
                     return [
-                        { name: 'HHX Smykke Simli Guld', icon: HhxGoldDiamant },
-                        { name: 'HHX Smykke Guld', icon: HhxGold },
+                        { name: 'HHX Smykke Simli Guld', icon: SmykkeHhxGoldDiamant },
+                        { name: 'HHX Smykke Guld', icon: SmykkeHhxGold },
                     ];
                 case 'hf':
                     return [
-                        { name: 'HF Smykke Simli Guld', icon: HfGoldDiamant },
-                        { name: 'HF Smykke Guld', icon: HfGold },
+                        { name: 'HF Smykke Simli Guld', icon: SmykkeHfGoldDiamant },
+                        { name: 'HF Smykke Guld', icon: SmykkeHfGold },
                     ];
                 default:
                     return [];
@@ -734,8 +754,8 @@ const getSilverEmblem = () => {
             switch (prog) {
                 case 'stx':
                     return [
-                        { name: 'STX Smykke Simli Sølv', icon: StxSilverDiamant },
-                        { name: 'STX Smykke Sølv', icon: StxSilver },
+                        { name: 'STX Smykke Simli Sølv', icon: SmykkeStxSilverDiamant },
+                        { name: 'STX Smykke Sølv', icon: SmykkeStxSilver },
                         { name: 'GUX Smykke Simli Sølv', icon: GuxSilverDiamant },
                         { name: 'GUX Smykke Sølv', icon: GuxSilver },
                     ];
@@ -746,18 +766,18 @@ const getSilverEmblem = () => {
                     ];
                 case 'htx':
                     return [
-                        { name: 'HTX Smykke Simli Sølv', icon: HtxSilverDiamant },
-                        { name: 'HTX Smykke Sølv', icon: HtxSilver },
+                        { name: 'HTX Smykke Simli Sølv', icon: SmykkeHtxSilverDiamant },
+                        { name: 'HTX Smykke Sølv', icon: SmykkeHtxSilver },
                     ];
                 case 'hhx':
                     return [
-                        { name: 'HHX Smykke Simli Sølv', icon: HhxSilverDiamant },
-                        { name: 'HHX Smykke Sølv', icon: HhxSilver },
+                        { name: 'HHX Smykke Simli Sølv', icon: SmykkeHhxSilverDiamant },
+                        { name: 'HHX Smykke Sølv', icon: SmykkeHhxSilver },
                     ];
                 case 'hf':
                     return [
-                        { name: 'HF Smykke Simli Sølv', icon: HfSilverDiamant },
-                        { name: 'HF Smykke Sølv', icon: HfSilver },
+                        { name: 'HF Smykke Simli Sølv', icon: SmykkeHfSilverDiamant },
+                        { name: 'HF Smykke Sølv', icon: SmykkeHfSilver },
                     ];
                 default:
                     return [];
@@ -765,11 +785,17 @@ const getSilverEmblem = () => {
         }
     };
 
+    const insertSmykkeAtPos3 = (emblems, smykke) => {
+        const list = emblems || [];
+        if (!smykke || smykke.length === 0) return list;
+        return [...list.slice(0, 2), ...smykke, ...list.slice(2)];
+    };
+
     // Define all options categorized by type and emblem
     const allTypeOptions = {
         Signature: {
             Guld: [
-                ...(getGoldEmblem() || []),
+                ...insertSmykkeAtPos3(getGoldEmblem(), getProgramSpecificSmykke('Guld')),
                 { name: 'Pulse Guld', icon: PulseGuld },
                 { name: 'Pulse Simli Guld', icon: PulseGuldSimli },
                 { name: 'F Key Guld', icon: FKeyGold },
@@ -792,11 +818,10 @@ const getSilverEmblem = () => {
                 { name: 'Node Guld', icon: NodeGold },
                 { name: 'Sport Guld', icon: SportGold },
                 { name: 'Teater Guld', icon: TeaterGold },
-                ...getProgramSpecificSmykke('Guld'),
             ].filter(Boolean).filter((item, index, self) => index === self.findIndex(t => t.name === item.name)),
 
             Sølv: [
-                ...(getSilverEmblem() || []),
+                ...insertSmykkeAtPos3(getSilverEmblem(), getProgramSpecificSmykke('Sølv')),
                 { name: 'Pulse Sølv', icon: PulseSoelv },
                 { name: 'Pulse Simli Sølv', icon: PulseSoelvSimli },
                 { name: 'F Key Sølv', icon: FKeySilver },
@@ -819,7 +844,6 @@ const getSilverEmblem = () => {
                 { name: 'Node Sølv', icon: NodeSilver },
                 { name: 'Sport Sølv', icon: SportSilver },
                 { name: 'Teater Sølv', icon: TeaterSilver },
-                ...getProgramSpecificSmykke('Sølv'),
             ].filter(Boolean).filter((item, index, self) => index === self.findIndex(t => t.name === item.name))
         },
 

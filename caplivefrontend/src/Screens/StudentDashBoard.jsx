@@ -131,10 +131,7 @@ const StudentDashboard = () => {
   const program = programFixMap[rawProgram] ?? rawProgram;
 
   const rawPackageName = searchParams.get("package") || "standard";
-  const allowedPremiumPrograms = ["stx", "hhx", "htx", "hf", "eux", "eud", "stu"];
-  const packageName = (rawPackageName === "premium" && !allowedPremiumPrograms.includes(program?.toLowerCase()))
-    ? "standard"
-    : rawPackageName;
+  const packageName = rawPackageName;
 
   const [isConfigOpen, setIsConfigOpen] = useState(true);
   const [globalEmblem, setGlobalEmblem] = useState({

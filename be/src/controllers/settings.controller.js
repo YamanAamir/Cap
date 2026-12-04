@@ -44,6 +44,8 @@ const STANDARD_PRICE_CONFIG = {
           "Marokko": 0,
           "Pakistan": 0,
           "Tyrkiet": 0,
+          "Ghana": 0,
+          "Tunisia": 0,
           "Ahornblad Guld": 0,
           "Anker Guld": 0,
           "Atom Guld": 0,
@@ -547,15 +549,12 @@ const DEFAULT_CONFIG = {
   "deliveryCharges": PROGRAM_LIST.reduce((acc, p) => ({ ...acc, [p]: { "Denmark": 79, "Grønland": 348 } }), {}),
   "basePrices": PROGRAM_LIST.reduce((acc, p) => {
     const hasSurcharge = ["STX", "HF", "HHX", "HTX"].includes(p);
-    const hasPremium = ["STX", "HF", "HHX", "HTX", "EUD", "EUX"].includes(p);
     const prices = {
       "basichue": 179,
       "standard": 449,
-      "luksus": hasSurcharge ? 1595 : 995
+      "luksus": hasSurcharge ? 1595 : 995,
+      "premium": hasSurcharge ? 2450 : 1850
     };
-    if (hasPremium) {
-      prices["premium"] = hasSurcharge ? 2450 : 1850;
-    }
     return {
       ...acc,
       [p]: prices
@@ -832,9 +831,21 @@ exports.getBasePrices = async (req, res) => {
       }
     }
 
-    // Fallback to DEFAULT_CONFIG if nothing in DB
+    // Fallback & deep merge with DEFAULT_CONFIG so every program has all tiers (including premium)
     if (!basePrices) {
-      basePrices = DEFAULT_CONFIG.basePrices;
+      basePrices = JSON.parse(JSON.stringify(DEFAULT_CONFIG.basePrices));
+    } else {
+      for (const program of Object.keys(DEFAULT_CONFIG.basePrices)) {
+        if (!basePrices[program]) {
+          basePrices[program] = { ...DEFAULT_CONFIG.basePrices[program] };
+        } else {
+          for (const tier of Object.keys(DEFAULT_CONFIG.basePrices[program])) {
+            if (basePrices[program][tier] === undefined) {
+              basePrices[program][tier] = DEFAULT_CONFIG.basePrices[program][tier];
+            }
+          }
+        }
+      }
     }
 
     res.json({ basePrices });

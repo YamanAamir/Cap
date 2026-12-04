@@ -575,6 +575,9 @@ const EXACT_TRANSLATIONS = {
   'Marokko': 'Morocco',
   'Morocco': 'Morocco',
   'Pakistan': 'Pakistan',
+  'Ghana': 'Ghana',
+  'Tunisia': 'Tunisia',
+  'Tunesien': 'Tunisia',
 
   // ==================== PACKAGING & ACCESSORIES ====================
   'Standard': 'Standard',
@@ -732,6 +735,9 @@ const WORD_TRANSLATIONS = {
   'bosnien': 'Bosnia',
   'marokko': 'Morocco',
   'grønland': 'Greenland',
+  'ghana': 'Ghana',
+  'tunisia': 'Tunisia',
+  'tunesien': 'Tunisia',
 };
 
 const translateFactoryValue = (val) => {
