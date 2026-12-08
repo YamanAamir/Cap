@@ -618,26 +618,26 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
           return (
             <div
               key={category}
-              className="group hover:bg-gray-50/50 rounded-xl p-4 transition-all duration-300 border border-transparent hover:border-green-100"
+              className="group bg-[#f9fbfb] rounded-[20px] p-4 transition-all duration-300 border border-[#e5ecec]"
             >
-              <div className="flex items-center mb-4">
-                <div className="p-2 bg-gradient-to-r from-green-100 to-green-50 rounded-lg mr-3">
-                  <Star className="w-4 h-4 text-green-600" />
+              <div className="flex items-center mb-3.5">
+                <div className="p-2 bg-[#e6f3f3] rounded-[12px] mr-3">
+                  <Star className="w-4 h-4 text-[#16777b]" />
                 </div>
-                <h3 className="text-lg font-bold text-gray-800 capitalize">
-                  {category.replace(/([A-Z])/g, ' $1').trim()}
+                <h3 className="text-base font-bold text-[#0a172c] tracking-wide uppercase">
+                  {category}
                 </h3>
-                <div className="flex-1 h-px bg-gradient-to-r from-green-200 to-transparent ml-3"></div>
+                <div className="flex-1 h-px bg-[#dce8e8] ml-3"></div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 {Object.entries(filteredOptions).map(([key, value]) => (
                   <div
                     key={key}
-                    className="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-100 hover:border-green-200 hover:shadow-sm transition-all duration-200"
+                    className="flex justify-between items-center px-4 py-3 bg-white rounded-[14px] border border-[#e2e8ec] hover:border-[#99cdcf] transition-all duration-200"
                   >
-                    <span className="text-sm text-gray-600 capitalize font-medium">
-                      {key.replace(/([A-Z])/g, ' $1').trim()}
+                    <span className="text-sm text-[#5b6575] font-medium">
+                      {key}
                     </span>
                     <span className="text-sm text-gray-900 font-semibold text-right ml-3 bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent">
                       {/*zee*/}
@@ -1269,10 +1269,9 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
-      <div className="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl border border-gray-100 animate-in slide-in-from-bottom duration-500">
+      <div className="bg-white rounded-[26px] overflow-hidden w-full max-w-4xl max-h-[90vh] flex flex-col shadow-[0_12px_48px_rgba(0,0,0,0.18)] border border-[#d6d9db] animate-in slide-in-from-bottom duration-500">
         {/* Modal Header with Step Indicator */}
-        <div className="relative bg-gradient-to-r from-green-50 via-white to-green-50 border-b border-green-100">
-          <div className="absolute inset-0 bg-gradient-to-r from-green-600/5 to-green-700/5"></div>
+        <div className="relative bg-[#eef7f7] border-b border-[#d6e6e7]">
           <div className="relative p-6">
             <div className="flex justify-between items-start mb-4">
               <div className="flex items-center space-x-3">
@@ -1356,9 +1355,9 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
 
         {/* Enhanced Footer with Step Navigation - Only show if not on thank you page */}
         {!orderComplete && (
-          <div className="bg-gradient-to-r from-gray-50 via-white to-gray-50 border-t border-gray-100 p-6">
+          <div className="bg-white border-t border-[#e5ecec] px-6 py-5">
             {/* Price Section - Show on all steps */}
-            <div className="bg-gradient-to-r from-green-50 to-green-100/50 rounded-xl p-4 mb-4 border border-green-200">
+            <div className="bg-[#eef7f7] rounded-[18px] p-4 mb-4 border border-[#cce2e3]">
               <div className="flex justify-between items-center">
                 <div>
                   <span className="text-base font-bold text-gray-900">

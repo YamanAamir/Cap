@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { SwatchDropdownRow, PillGrid, TileGrid } from './ui'
 
 // signature
 import Kurdistan from '../assets/Countries/kurdistan.webp';
@@ -1255,158 +1256,64 @@ const getSilverEmblem = () => {
     const filteredFlags = staticFlags.filter(f => isVisible(f.name));
     const filteredTypes = currentTypeOptions.filter(t => isVisible(t.name));
 
+    const colorList = selectedEmblem.name === 'Guld' ? filteredGuld : filteredSulv;
+
     return (
         <>
-            <div className="mt-8">
-                <h3 className="text-2xl font-bold text-slate-900">KOKARDE</h3>
+            {/* Title */}
+            <div>
+                <h3 className="text-[30px] sm:text-[40px] leading-none font-bold text-[#0a172c] tracking-tight">KOKARDE</h3>
+                <p className="mt-2 text-[12px] sm:text-[13px] font-bold text-[#5b6575]/70">Tilpas kokarde, emblem og detaljer på din hue.</p>
             </div>
-            <div className='text-sm font-semibold text-slate-700 mt-8   ' >Roset farve</div>
+            <hr className="border-[#d6d9db] -mt-4" />
 
-            {/* Color Selection */}
-            {selectedEmblem.name === 'Guld' ? (
-                <>
-                    <div className="flex space-x-3 mt-6">
-                        {filteredGuld.map((color) => (
-                            <button
-                                key={`${color.name}-${color.value}`}
-                                onClick={() => handleColorChange(color)}
-                                className={`w-12 h-12  rounded-xl border-2 flex justify-center items-center transition-all duration-200 hover:scale-110 ${selectedColor.value === color.value
-                                    ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                                    : 'border-slate-200 hover:border-slate-400'
-                                    }`}
-                            >
-                                {color.img && (
-                                    <img
-                                        src={color.img}
-                                        alt={color.name}
-                                        className="w-8 h-8 flex flex-justify object-contain"
-                                    />
-                                )}
-                            </button>
-                        ))}
-                    </div>
-                    <p className="text-sm mt-2 text-slate-700">Valgt: {selectedColor.name}</p>
-                </>
-            ) : (
-                <>
-                    <div className="flex space-x-3 mt-6">
-                        {filteredSulv.map((color) => (
-                            <button
-                                key={color.value}
-                                onClick={() => handleColorChange(color)}
-                                className={`w-12 h-12 rounded-xl border-2 flex justify-center items-center transition-all duration-200 hover:scale-110 ${selectedColor.value === color.value
-                                    ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                                    : 'border-slate-200 hover:border-slate-400'
-                                    }`}
-                            >
-                                {color.img && (
-                                    <img
-                                        src={color.img}
-                                        alt={color.name}
-                                        className="w-8 h-8 flex flex-justify object-contain"
-                                    />
-                                )}
-                            </button>
-                        ))}
-                    </div>
-                    <p className="text-sm mt-2 text-slate-700">Valgt: {selectedColor.name}</p>
-                </>
-            )}
+            {/* Roset farve (dropdown) */}
+            <SwatchDropdownRow
+                label="Roset farve"
+                options={colorList}
+                isSelected={(c) => selectedColor.value === c.value}
+                onPick={handleColorChange}
+                valueText={selectedColor.name}
+            />
 
-            {/* Emblem Selection */}
-            <div className="mt-4">
-                <span className="text-sm font-semibold text-slate-700">Kokarde Type</span>
-                <div className="flex space-x-3 mt-6">
-                    {filteredEmblems.map((emblem) => (
-                        <button
-                            key={emblem.value}
-                            onClick={() => handleEmblemChange(emblem)}
-                            className={`w-12 h-12 rounded-xl border-2 transition-all duration-200 hover:scale-110 ${selectedEmblem.value === emblem.value
-                                ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                                : 'border-slate-200 hover:border-slate-400'
-                                }`}
-                            style={{ backgroundColor: emblem.color }}
-                        />
-                    ))}
-                </div>
-                <p className="text-sm mt-2 text-slate-700">Valgt: {selectedEmblem.name}</p>
-            </div>
+            {/* Kokarde Type (dropdown) */}
+            <SwatchDropdownRow
+                label="Kokarde Type"
+                hint="Vælg type af kokarde"
+                options={filteredEmblems}
+                isSelected={(e) => selectedEmblem.value === e.value}
+                onPick={handleEmblemChange}
+                valueText={selectedEmblem.name}
+            />
 
-            {/* Prestige Type */}
-            <div className="space-y-4 mt-4">
-                <div>
-                    <label className="text-sm font-semibold text-slate-700">Emblem</label>
-                    <div className="flex items-center gap-2 mt-1">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                            {selectedPrestige === 'Flag' ? (selectedFlag ? selectedFlag.name : 'Ingen flag valgt') : selectedPrestige}
-                        </span>
-                    </div>
-                </div>
-                <div className="flex space-x-3 flex-wrap gap-y-2">
-                    {filteredPrestige.map((type) => (
-                        <button
-                            key={type}
-                            onClick={() => handlePrestigeChange(type)}
-                            className={`px-6 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${selectedPrestige === type
-                                ? 'bg-blue-600 text-white shadow-md'
-                                : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300 hover:shadow-sm'
-                                }`}
-                        >
-                            {type}
-                        </button>
-                    ))}
-                </div>
-            </div>
+            {/* Emblem (buttons) */}
+            <PillGrid label="Emblem" options={filteredPrestige} current={selectedPrestige} onPick={handlePrestigeChange} />
 
-            {/* Type / Flag grid */}
+            {/* Type / Flag (selectable tiles) */}
             {selectedPrestige === 'Flag' ? (
-                <div className="space-y-4 mt-4">
-                    <div>
-                        <label className="text-sm font-semibold text-slate-700">Flag</label>
-                        <p className="text-sm mt-1 text-slate-700">
-                            {selectedFlag ? `Valgt: ${selectedFlag.name}` : 'Ingen flag valgt'}
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-3">
-                        {filteredFlags.map((flag, index) => (
-                            <button
-                                key={index}
-                                onClick={() => handleFlagChange(flag)}
-                                title={flag.name}
-                                className={`w-15 h-15 border-2 rounded overflow-hidden hover:shadow-md
-                                    transition-all duration-200 flex items-center justify-center ${selectedFlag?.name === flag.name
-                                        ? 'border-blue-500 ring-2 ring-blue-200 ring-offset-2'
-                                        : 'border-slate-200 hover:border-blue-300'
-                                    }`}
-                            >
-                                <img src={flag.icon} className='w-40' alt={flag.name} />
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <TileGrid
+                    label="Flag"
+                    valueText={selectedFlag ? `Valgt: ${selectedFlag.name}` : 'Ingen flag valgt'}
+                    selectedClass="bg-white border-[#073f41] ring-2 ring-[#16777b]/40"
+                    options={filteredFlags.map((flag, index) => ({
+                        key: index,
+                        name: flag.name,
+                        img: flag.icon,
+                        selected: selectedFlag?.name === flag.name,
+                        onPick: () => handleFlagChange(flag),
+                    }))}
+                />
             ) : (
-                <div className="space-y-4 mt-4">
-                    <div>
-                        <label className="text-sm font-semibold text-slate-700">Type</label>
-                        <p className="text-sm mt-1 text-slate-700">Valgt: {selectedType}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-3">
-                        {filteredTypes.map((type, index) => (
-                            <button
-                                key={index}
-                                onClick={() => handleTypeChange(type.name)}
-                                className={`w-15 h-15 border-2 rounded overflow-hidden hover:shadow-md
-                                    transition-all duration-200 flex items-center justify-center
-                                    hover:from-red-100 hover:to-red-200 ${selectedType === type.name
-                                        ? 'border-blue-500 ring-2 ring-blue-200 ring-offset-2'
-                                        : 'border-slate-200 hover:border-blue-300'
-                                    }`}
-                            >
-                                <img src={type.icon} className='w-40' alt={type.name} />
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <TileGrid
+                    label="Type"
+                    options={filteredTypes.map((type, index) => ({
+                        key: index,
+                        name: type.name,
+                        img: type.icon,
+                        selected: selectedType === type.name,
+                        onPick: () => handleTypeChange(type.name),
+                    }))}
+                />
             )}
         </>
     )

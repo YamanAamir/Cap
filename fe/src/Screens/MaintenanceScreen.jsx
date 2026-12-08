@@ -2,7 +2,7 @@ import React from 'react';
 
 const MaintenanceScreen = () => {
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#FAF9F6] text-[#1A2E2C] p-6 font-sans antialiased relative">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#f7f7f7] text-[#0a172c] p-6 font-sans antialiased relative">
       {/* Subtle top indicator bar */}
       <div className="absolute top-0 left-0 right-0 h-1 bg-[#0F3B3A]"></div>
 

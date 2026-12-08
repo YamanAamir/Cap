@@ -1,5 +1,43 @@
 @import "tailwindcss";
 
+/* ===== Cap_configurator theme (Figma) — colours only, no logic ===== */
+@theme {
+  /* Brand teal replaces the old green / emerald / teal / blue accents */
+  --color-green-50: #e6f3f3;  --color-green-100: #cce6e7; --color-green-200: #99cdcf;
+  --color-green-300: #66b4b7; --color-green-400: #339b9f; --color-green-500: #198387;
+  --color-green-600: #16777b; --color-green-700: #0e5a5d; --color-green-800: #073f41; --color-green-900: #053638;
+  --color-emerald-50: #e6f3f3;  --color-emerald-100: #cce6e7; --color-emerald-200: #99cdcf;
+  --color-emerald-300: #66b4b7; --color-emerald-400: #339b9f; --color-emerald-500: #198387;
+  --color-emerald-600: #16777b; --color-emerald-700: #0e5a5d; --color-emerald-800: #073f41; --color-emerald-900: #053638;
+  --color-teal-50: #e6f3f3;  --color-teal-100: #cce6e7; --color-teal-200: #99cdcf;
+  --color-teal-300: #66b4b7; --color-teal-400: #339b9f; --color-teal-500: #198387;
+  --color-teal-600: #16777b; --color-teal-700: #0e5a5d; --color-teal-800: #073f41; --color-teal-900: #053638;
+  --color-blue-50: #e6f3f3;  --color-blue-100: #cce6e7; --color-blue-200: #99cdcf;
+  --color-blue-300: #66b4b7; --color-blue-400: #339b9f; --color-blue-500: #198387;
+  --color-blue-600: #16777b; --color-blue-700: #0e5a5d; --color-blue-800: #073f41; --color-blue-900: #053638;
+  /* Navy text + cool greys from the design */
+  --color-slate-800: #0a172c; --color-slate-900: #0a172c;
+  --color-slate-500: #647080; --color-slate-600: #5b6575;
+  --color-gray-800: #0a172c; --color-gray-900: #0a172c;
+  --radius-lg: 14px; --radius-xl: 18px; --radius-2xl: 26px; --radius-3xl: 32px;
+}
+
+html, body, #root {
+  font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  background: #f7f7f7;
+}
+
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Panel headings: big navy bold titles like the design */
+#desktop-config-panel h1, #desktop-config-panel h2 { color: #0a172c; font-weight: 700; letter-spacing: -0.01em; }
+#desktop-config-panel button, #mobile-config-panel button { font-family: inherit; }
+@supports not selector(::-webkit-scrollbar) {
+  #desktop-config-panel, #mobile-config-panel { scrollbar-width: thin; scrollbar-color: #cfd6da transparent; }
+}
+
+
 
 
 
@@ -80,3 +118,99 @@
   font-family: "lucidaCalligraphyItalic";
   src: url("./assets/fonts/lucidaCalligraphyItalic.ttf") format("truetype");
 }
+
+/* Shared look for every config panel (Cover, Shade, Foer, Accessories, Size ...) */
+#desktop-config-panel h3.text-2xl, #mobile-config-panel h3.text-2xl {
+  font-size: 40px; line-height: 1; font-weight: 700; color: #0a172c; letter-spacing: -0.01em;
+}
+#mobile-config-panel h3.text-2xl { font-size: 30px; }
+#desktop-config-panel .text-sm.font-semibold, #mobile-config-panel .text-sm.font-semibold {
+  color: #0a172c; font-size: 18px; font-weight: 700;
+}
+.border-slate-800 { border-color: #073f41; }
+.ring-slate-800 { --tw-ring-color: #16777b; }
+#desktop-config-panel .border-slate-200, #mobile-config-panel .border-slate-200 { border-color: rgba(154, 166, 167, 0.6); }
+#desktop-config-panel button.bg-white, #mobile-config-panel button.bg-white { box-shadow: 0 3px 24px rgba(0, 0, 0, 0.08); }
+
+
+/* ===== Same gradient on EVERY primary button (teal, top -> bottom) ===== */
+.bg-gradient-to-r, .bg-gradient-to-br, .bg-gradient-to-l { --tw-gradient-position: to bottom in oklab; }
+.from-green-600, .from-green-500, .from-emerald-600, .from-emerald-500, .from-teal-600, .from-teal-500 { --tw-gradient-from: #198387; }
+.to-green-700, .to-green-800, .to-green-600, .to-emerald-700, .to-emerald-800, .to-teal-700, .to-teal-800, .to-teal-600 { --tw-gradient-to: #053638; }
+button.bg-blue-600, button.bg-green-600, button.bg-teal-600 {
+  background-image: linear-gradient(to bottom, #16777b, #073f41);
+  border: 1px solid #aeaeae;
+}
+button.bg-blue-600:hover, button.bg-green-600:hover, button.bg-teal-600:hover { filter: brightness(1.1); }
+
+/* ===== Scale: at 100% browser zoom the UI looks like the design at 80% ===== */
+@media (min-width: 768px) {
+  .sl-app { zoom: 0.8; height: calc(100vh / 0.8); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sl-app { zoom: 0.72; height: calc(100vh / 0.72); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #desktop-config-panel { width: 54% !important; min-width: 0 !important; }
+}
+@media (min-width: 2200px) {
+  .sl-app { zoom: 1; height: 100vh; }
+}
+
+/* ===== Mobile: everything fluid, no horizontal overflow, iOS Safari safe ===== */
+@media (max-width: 767px) {
+  html, body, #root { overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+  .sl-app {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overscroll-behavior: none;
+  }
+  #mobile-config-panel {
+    padding-bottom: 16px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+  #mobile-config-panel button { min-height: 40px; }
+  #mobile-config-panel input, #mobile-config-panel select, #mobile-config-panel textarea { font-size: 16px; }
+}
+@media (max-width: 360px) {
+  #mobile-config-panel h3.text-2xl { font-size: 26px; }
+}
+
+/* ===== Inputs & cards inside the panels (name / school embroidery, etc.) ===== */
+#desktop-config-panel input[type="text"], #mobile-config-panel input[type="text"],
+#desktop-config-panel textarea, #mobile-config-panel textarea {
+  border: 1px solid #aeaeae; border-radius: 16px; background: #fff; color: #0a172c;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+#desktop-config-panel input[type="text"]:focus, #mobile-config-panel input[type="text"]:focus,
+#desktop-config-panel textarea:focus, #mobile-config-panel textarea:focus {
+  outline: none; border-color: #16777b; box-shadow: 0 0 0 3px rgba(22, 119, 123, 0.18);
+}
+#desktop-config-panel .rounded-2xl.border, #mobile-config-panel .rounded-2xl.border {
+  border-color: #d6d9db; border-radius: 20px;
+}
+#desktop-config-panel h4, #mobile-config-panel h4 { color: #0a172c; font-weight: 700; font-size: 18px; }
+/* never let a flex row squash a square/round tile into an oval */
+#desktop-config-panel button, #mobile-config-panel button { flex-shrink: 0; }
+
+/* ===== Slim custom scrollbars: no up/down arrow buttons anywhere ===== */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: #c3cacd transparent; }
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+*::-webkit-scrollbar-track { background: transparent; margin: 14px 0; }
+*::-webkit-scrollbar-thumb { background: #c3cacd; border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: #9aa6a7; background-clip: content-box; }
+*::-webkit-scrollbar-button,
+*::-webkit-scrollbar-button:single-button,
+*::-webkit-scrollbar-button:vertical:start:decrement,
+*::-webkit-scrollbar-button:vertical:end:increment,
+*::-webkit-scrollbar-button:horizontal:start:decrement,
+*::-webkit-scrollbar-button:horizontal:end:increment { display: none; width: 0; height: 0; }
+*::-webkit-scrollbar-corner { background: transparent; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

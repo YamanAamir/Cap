@@ -21,6 +21,7 @@ import topDesign5Silver from '../assets/topDesignImg/5Silver.webp';
 import topDesign6Silver from '../assets/topDesignImg/6Silver.webp';
 import topDesign7Silver from '../assets/topDesignImg/7Silver.webp';
 
+import { SwatchDropdownRow, TileGrid } from "./ui";
 const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visibilityConfig = {}, currentEmblem }) => {
     const isGold = (currentEmblem?.name === 'Guld' || currentEmblem?.value === 'Guld' || currentEmblem?.name === 'Gold' || currentEmblem?.value === 'Gold') ?? true;
     const isVisible = (key) => visibilityConfig?.['BRODERI_' + key] !== false;
@@ -365,28 +366,13 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
 
     // Reusable ColorSelector
     const ColorSelector = ({ label, currentSelection, onSelectionChange, colorOptions }) => (
-        <div className="space-y-4 mt-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <label className="text-sm font-semibold text-slate-700">{label}</label>
-                </div>
-            </div>
-            <div className="flex space-x-3">
-                {colorOptions.map((colorOption) => (
-                    <button
-                        key={colorOption.value}
-                        onClick={() => onSelectionChange(colorOption.name)}
-                        className={`w-12 h-12 rounded-xl border-2 transition-all duration-200 hover:scale-110 ${currentSelection === colorOption.name
-                            ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                            : 'border-slate-200 hover:border-slate-400'
-                            }`}
-                        style={{ backgroundColor: colorOption.value }}
-                        title={colorOption.name}
-                    />
-                ))}
-            </div>
-            <p className="text-sm mt-2 text-slate-700">Valgt: {currentSelection}</p>
-        </div>
+        <SwatchDropdownRow
+            label={label}
+            options={colorOptions}
+            isSelected={(o) => o.name === currentSelection}
+            onPick={(o) => onSelectionChange(o.name)}
+            valueText={currentSelection}
+        />
     );
 
     return (
@@ -397,51 +383,34 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
 
             {/* Top Embroidery */}
             {pakke !== 'basichue' && (
-            <div className="space-y-4 mt-6">
-                <div>
-                    <label className="text-sm font-semibold text-slate-700">Top broderi</label>
-                    <div className="flex items-center gap-2 mt-1">
-                        {pakke?.toLowerCase() === 'premium' ? (
-                            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-amber-100 to-yellow-200 text-amber-800">
-                                Inkluderet i pakken
-                            </span>
-                        ) : (
-                            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-amber-100 to-yellow-200 text-amber-800">
-                                + 149 DKK
-                            </span>
-                        )}
-                    </div>
+                <div className="mt-2">
+                    <TileGrid
+                        label="Top broderi"
+                        valueText={`Valgt: ${topEmbroiderySelection}`}
+                        selectedClass="bg-white border-[#073f41] ring-2 ring-[#16777b]/40"
+                        options={[
+                            { value: 'Ingen', label: 'Ingen', img: noneImg },
+                            { value: 'Top broderi 1', label: 'Top broderi 1', img: isGold ? topDesign1Gold : topDesign1Silver },
+                            { value: 'Top broderi 2', label: 'Top broderi 2', img: isGold ? topDesign3Gold : topDesign3Silver },
+                            { value: 'Top broderi 3', label: 'Top broderi 3', img: isGold ? topDesign2Gold : topDesign2Silver },
+                            { value: 'Top broderi 4', label: 'Top broderi 4', img: isGold ? topDesign4Gold : topDesign4Silver },
+                            { value: 'Top broderi 5', label: 'Top broderi 5', img: isGold ? topDesign5Gold : topDesign5Silver },
+                            { value: 'Top broderi 6', label: 'Top broderi 6', img: isGold ? topDesign6Gold : topDesign6Silver },
+                            { value: 'Top broderi 7', label: 'Top broderi 7', img: isGold ? topDesign7Gold : topDesign7Silver },
+                        ].filter(opt => isVisible(`Top broderi_${opt.value}`)).map((option) => ({
+                            key: option.value,
+                            name: option.label,
+                            img: option.img,
+                            selected: topEmbroiderySelection === option.value,
+                            onPick: () => setTopEmbroiderySelection(option.value),
+                        }))}
+                    />
+                    <p className="mt-2">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#e6f3f3] text-[#073f41]">
+                            {pakke?.toLowerCase() === 'premium' ? 'Inkluderet i pakken' : '+ 149 DKK'}
+                        </span>
+                    </p>
                 </div>
-                <div className="flex space-x-3 mt-4">
-                    {[
-                        { value: 'Ingen', label: 'Ingen', img: noneImg },
-                        { value: 'Top broderi 1', label: 'Top broderi 1', img: isGold ? topDesign1Gold : topDesign1Silver },
-                        { value: 'Top broderi 2', label: 'Top broderi 2', img: isGold ? topDesign3Gold : topDesign3Silver },
-                        { value: 'Top broderi 3', label: 'Top broderi 3', img: isGold ? topDesign2Gold : topDesign2Silver },
-                        { value: 'Top broderi 4', label: 'Top broderi 4', img: isGold ? topDesign4Gold : topDesign4Silver },
-                        { value: 'Top broderi 5', label: 'Top broderi 5', img: isGold ? topDesign5Gold : topDesign5Silver },
-                        { value: 'Top broderi 6', label: 'Top broderi 6', img: isGold ? topDesign6Gold : topDesign6Silver },
-                        { value: 'Top broderi 7', label: 'Top broderi 7', img: isGold ? topDesign7Gold : topDesign7Silver },
-                    ].filter(opt => isVisible(`Top broderi_${opt.value}`)).map((option) => (
-                        <button
-                            key={option.value}
-                            onClick={() => setTopEmbroiderySelection(option.value)}
-                            className={`w-14 h-14 rounded-xl border-2 transition-all duration-200 hover:scale-110 flex items-center justify-center bg-white ${topEmbroiderySelection === option.value
-                                ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                                : 'border-slate-200 hover:border-slate-400'
-                                }`}
-                            title={option.label}
-                        >
-                            {option.img ? (
-                                <img src={option.img} alt={option.label} className="w-full h-full object-contain rounded-lg " />
-                            ) : (
-                                <span className="text-[10px] text-slate-400 font-medium text-center">Img</span>
-                            )}
-                        </button>
-                    ))}
-                </div>
-                <p className="text-sm mt-3 text-slate-700 font-medium">Valgt: {topEmbroiderySelection}</p>
-            </div>
             )}
 
             {/* Name Embroidery */}
@@ -533,18 +502,18 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
             />
 
             {/* School Embroidery */}
-            <div className="bg-white/70 border border-white/50 rounded-2xl mt-6">
-                <div className="flex items-center justify-between mb-4">
+            <div className="bg-white/70 border border-white/50 rounded-2xl p-4 mt-6">
+                <div className="flex items-center justify-between mb-2">
                     <div>
                         <h4 className="font-semibold text-slate-800">Skolebroderi</h4>
                         {pakke?.toLowerCase() === 'luksus' || pakke?.toLowerCase() === 'premium' ? (
-                            <div className="flex items-center gap-2 mt-1">
+                            <div className="flex items-center gap-2 mt-1 mb-1">
                                 <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-amber-100 to-yellow-200 text-amber-800">
                                     Inkluderet i pakken
                                 </span>
                             </div>
                         ) : null}
-                        <span className="inline-flex items-center px-3 pt-2 rounded-full text-xs font-bold">
+                        <span className="inline-flex items-center pt-1 text-xs font-bold text-slate-500">
                             Maks. 35 Tegn
                         </span>
                     </div>

@@ -23,6 +23,7 @@ import international from '../assets/flagbandimages/international.webp';
 import usakinaden from '../assets/flagbandimages/USAKINADEN.webp';
 import europe from '../assets/flagbandimages/europe.webp';
 
+import { SwatchDropdownRow, ToggleTiles } from "./ui";
 const Cover = ({ selectedOptions = {}, onOptionChange, program, currentEmblem, visibilityConfig = {}, pakke }) => {
     // Default value functions
     const isVisible = (key) => visibilityConfig?.['BETRÆK_' + key] !== false;
@@ -450,69 +451,18 @@ const Cover = ({ selectedOptions = {}, onOptionChange, program, currentEmblem, v
     }, [selectedFlagbåndOption]);
 
 
-    const AccessorySelector = ({
-        label,
-        currentSelection,
-        onSelectionChange
-    }) => (
-        <div className="space-y-4">
-            <div>
-                <label className="text-sm font-semibold text-slate-700">{label}</label>
-            </div>
-            <div className="flex space-x-3">
-                {accessoryOptions.map((option) => (
-                    <button
-                        key={option.value}
-                        onClick={() => onSelectionChange(option.value)}
-                        className={`w-12 h-12 rounded-xl border-2 transition-all duration-200 hover:scale-110 ${currentSelection === option.value
-                            ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                            : 'border-slate-200 hover:border-slate-400'
-                            }`}
-                    >
-                        {option.icon}
-                    </button>
-                ))}
-            </div>
-        </div>
+    const AccessorySelector = ({ label, currentSelection, onSelectionChange }) => (
+        <ToggleTiles label={label} options={accessoryOptions} current={currentSelection} onPick={onSelectionChange} />
     );
     // Reusable selector component for both colors and images
-    const Selector = ({
-        label,
-        currentSelection,
-        onSelectionChange,
-        options,
-        type = 'color'
-    }) => (
-        <div className="space-y-4 mt-6">
-            <div className="flex items-center justify-between flex-wrap">
-                <div>
-                    <label className="text-sm font-semibold text-slate-700">{label}</label>
-                </div>
-            </div>
-            <div className="flex space-x-3 flex-wrap">
-                {options.map((option) => (
-                    <button
-                        key={option.value}
-                        onClick={() => onSelectionChange(option.value)}
-                        className={`w-12 h-12 rounded-xl border-2 mb-2 transition-all duration-200 overflow-hidden hover:scale-110 flex items-center justify-center ${currentSelection === option.value
-                            ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                            : 'border-slate-200 hover:border-slate-400'
-                            }`}
-                        style={option.color ? { backgroundColor: option.color || option.value } : {}}
-                        title={option.name}
-                    >
-                        {option.img && (
-                            <img
-                                src={option.img}
-                                alt={option.name}
-                                className="w-14 h-14 object-contain"
-                            />
-                        )}
-                    </button>
-                ))}
-            </div>
-            <p className="text-sm mt-2 text-slate-700">Valgt: {currentSelection}</p>
-        </div>
+    const Selector = ({ label, currentSelection, onSelectionChange, options }) => (
+        <SwatchDropdownRow
+            label={label}
+            options={options}
+            isSelected={(o) => o.value === currentSelection}
+            onPick={(o) => onSelectionChange(o.value)}
+            valueText={currentSelection}
+        />
     );
 
 
@@ -606,36 +556,13 @@ const Cover = ({ selectedOptions = {}, onOptionChange, program, currentEmblem, v
 
                     {selectedFlagbånd === 'Yes' && (
 
-                        <div className="space-y-4 mt-6">
-                            <div className="flex items-center justify-between flex-wrap">
-                                <div>
-                                    <label className="text-sm font-semibold text-slate-700">Flagbånd</label>
-                                </div>
-                            </div>
-                            <div className=" space-x-3 ">
-                                {flagbandOptions.map((option) => (
-                                    <div
-                                        key={option.value}
-                                        onClick={() => setSelectedFlagbåndOption(option.value)}
-                                        className={`w-65 h-12 rounded-xl border-2 mb-2 transition-all duration-200 overflow-hidden hover:scale-110 flex items-center justify-center ${selectedFlagbåndOption === option.value
-                                            ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                                            : 'border-slate-200 hover:border-slate-400'
-                                            }`}
-                                        style={option.color ? { backgroundColor: option.color || option.value } : {}}
-                                        title={option.name}
-                                    >
-                                        {option.img && (
-                                            <img
-                                                src={option.img}
-                                                alt={option.name}
-                                                className="w-70 h-50 object-contain"
-                                            />
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                            <p className="text-sm mt-2 text-slate-700">Valgt: {selectedFlagbåndOption}</p>
-                        </div>
+                        <SwatchDropdownRow
+                            label="Flagbånd design"
+                            options={flagbandOptions}
+                            isSelected={(o) => o.value === selectedFlagbåndOption}
+                            onPick={(o) => setSelectedFlagbåndOption(o.value)}
+                            valueText={selectedFlagbåndOption}
+                        />
                     )}
                 </>
             )}

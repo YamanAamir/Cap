@@ -24,7 +24,7 @@ import Size from "../Components/Size";
 import Bows from "../Components/Bows";
 import QuoteModal from "../Components/Modal";
 import { useParams, useSearchParams } from "react-router-dom";
-import { GraduationCap, ChevronUp, ChevronDown, Box, Loader2, AlertCircle } from "lucide-react";
+import { GraduationCap, ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
 import { pushEvent } from "../lib/tracking";
 
 import HHX from "../Default/HHX";
@@ -44,6 +44,30 @@ import pau from "../Default/pau";
 import ernæringsassistent from "../Default/ernæringsassistent";
 import { getTilbehorForTier, syncTilbehorToIframes } from "../utils/tilbehorDefaults";
 
+// The logo PNG has a lot of transparent padding (ink sits low in the image).
+// Crop to the ink box so the mark is perfectly centred wherever it is used.
+const LogoMark = ({ height = 44, dark = true, className = "" }) => (
+  <span
+    className={`block overflow-hidden flex-shrink-0 ${className}`}
+    style={{ height, width: height * (3366 / 1218), position: "relative" }}
+  >
+    <img
+      src={LOGO}
+      alt="Student Life"
+      draggable={false}
+      style={{
+        position: "absolute",
+        width: "148.54%",
+        maxWidth: "none",
+        left: "-21.95%",
+        top: `${-(2184 / 3366) * height * (3366 / 1218)}px`,
+        filter: dark ? "brightness(0)" : "none",
+        userSelect: "none",
+      }}
+    />
+  </span>
+);
+
 const getInnerImagePostMessage = (options) => {
   const foer = options?.FOER;
   if (!foer) return "inner image no";
@@ -57,6 +81,31 @@ const getInnerImagePostMessage = (options) => {
 
 const StudentDashboard = () => {
   const [activeMenu, setActiveMenu] = useState("KOKARDE");
+  // Steps the user has opened / worked on -> they keep a tick (UI only)
+  const [visitedSteps, setVisitedSteps] = useState(() => new Set(["KOKARDE"]));
+  useEffect(() => {
+    setVisitedSteps((prev) => (prev.has(activeMenu) ? prev : new Set(prev).add(activeMenu)));
+  }, [activeMenu]);
+  const headerNavRef = useRef(null);
+  const desktopScrollRef = useRef(null);
+  const mobileScrollRef = useRef(null);
+
+  useEffect(() => {
+    const el = headerNavRef.current?.querySelector('[data-active="true"]');
+    el?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [activeMenu]);
+
+  // Always reset config panel scroll to the top when switching pages/tabs (mobile & desktop)
+  useEffect(() => {
+    const resetScroll = () => {
+      if (desktopScrollRef.current) desktopScrollRef.current.scrollTop = 0;
+      if (mobileScrollRef.current) mobileScrollRef.current.scrollTop = 0;
+      window.scrollTo(0, 0);
+    };
+    resetScroll();
+    const raf = requestAnimationFrame(resetScroll);
+    return () => cancelAnimationFrame(raf);
+  }, [activeMenu]);
   {/* jjjjjjjjjjjj */ }
   const activeMenuRef = useRef(activeMenu);
   useEffect(() => { activeMenuRef.current = activeMenu; }, [activeMenu]);
@@ -889,7 +938,7 @@ const StudentDashboard = () => {
 
   if (configLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-[#f7f7f7]">
         <Loader2 className="h-12 w-12 animate-spin text-blue-600" />
       </div>
     );
@@ -897,8 +946,8 @@ const StudentDashboard = () => {
 
   if (dynamicConfig?.programsVisibility && program && dynamicConfig.programsVisibility[program.toUpperCase()] === false) {
     return (
-      <div className="min-h-screen bg-[#f8f9fa] flex items-center justify-center p-6 font-sans">
-        <div className="max-w-md w-full bg-white rounded shadow-sm border border-slate-200 p-8 text-center animate-in zoom-in-95 duration-500">
+      <div className="min-h-screen bg-[#f7f7f7] flex items-center justify-center p-6 font-sans">
+        <div className="max-w-md w-full bg-white rounded-[28px] shadow-[0_4px_40px_rgba(0,0,0,0.10)] border border-[#aeaeae] p-8 text-center animate-in zoom-in-95 duration-500">
           <h2 className="text-2xl font-black text-slate-900 tracking-tight mb-2">Program Disabled</h2>
           <p className="text-slate-500 mt-2 text-sm font-medium">
             The requested program is currently not available for configuration.
@@ -911,106 +960,110 @@ const StudentDashboard = () => {
   const progKey = program ? program.toUpperCase() : 'STX';
   const visibilityConfig = dynamicConfig?.programOptionVisibility?.[progKey] || {};
 
+  const goToStep = (item, index) => {
+    const isExtraCover = item.name === "EKSTRABETRÆK";
+    const isExtraCoverYes = selectedOptions.EKSTRABETRÆK?.Tilvælg?.toLowerCase() === "yes";
+    const tilvalgMessage = (isExtraCover && isExtraCoverYes) ? "Tilvælg:yes" : "Tilvælg:no";
+
+    ["preview-iframe", "preview-iframe2"].forEach((id) => {
+      const iframe = document.getElementById(id);
+      if (iframe?.contentWindow) {
+        console.log("Sending message to iframe:", `Page : ${index + 1}`);
+        iframe.contentWindow.postMessage(`Page : ${index + 1}`, "*");
+        console.log("Sending message to iframe:", tilvalgMessage);
+        iframe.contentWindow.postMessage(tilvalgMessage, "*");
+        console.log("Sending menu selection message to iframe:", item.name);
+        iframe.contentWindow.postMessage(item.name, "*");
+        iframe.contentWindow.postMessage(`${item.name} camera`, "*");
+        iframe.contentWindow.postMessage(getInnerImagePostMessage(selectedOptions), "*");
+      } else {
+        console.log("Iframe not ready or program not available");
+      }
+    });
+    if (errors && Object.keys(errors).length > 0) {
+      return;
+    }
+    setActiveMenu(item.name);
+
+    if (item.name !== "EKSTRABETRÆK") {
+      ["preview-iframe", "preview-iframe2"].forEach((id) => {
+        const iframe = document.getElementById(id);
+        if (iframe?.contentWindow) {
+          iframe.contentWindow.postMessage(`CoverColor:${selectedOptions.BETRÆK.Farve}`, "*");
+          iframe.contentWindow.postMessage(`Topkant:${selectedOptions.BETRÆK.Topkant}`, "*");
+          iframe.contentWindow.postMessage(`Kantband:${selectedOptions.BETRÆK.Kantbånd}`, "*");
+          iframe.contentWindow.postMessage(`Star:${selectedOptions.BETRÆK.Stjerner}`, "*");
+          iframe.contentWindow.postMessage(`Flagband:${selectedOptions.BETRÆK.Flagbånd}`, "*");
+        } else {
+          console.log("Iframe not ready or program not available");
+        }
+      });
+    }
+  };
+
   return (
-    <div className="h-screen bg-gradient-to-br from-slate-50 to-slate-100 overflow-hidden">
+    <div className="sl-app h-[100dvh] bg-[#f7f7f7] overflow-hidden">
       {/* Desktop Layout (md and up) */}
-      <div className="hidden md:flex h-screen">
+      <div className="hidden md:flex flex-col h-full">
+        {/* Top header */}
+        <header className="relative flex-shrink-0 h-[72px] bg-white flex items-center justify-between px-8 border-b border-black/5">
+          <nav
+            ref={headerNavRef}
+            className="flex items-center gap-4 overflow-x-auto no-scrollbar max-w-[calc(50%-90px)] pr-6 [mask-image:linear-gradient(to_right,#000_90%,transparent)]"
+          >
+            {menuItems.filter(item => visibilityConfig?.[item.name] !== false).map((item, index) => {
+              const isActive = activeMenu === item.name;
+              const isDone = visitedSteps.has(item.name);
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  data-active={isActive}
+                  onClick={() => goToStep(item, index)}
+                  className={`flex-shrink-0 flex items-center gap-1.5 py-1 text-[12px] font-bold uppercase tracking-tight whitespace-nowrap border-b-2 transition-colors ${isActive ? "text-[#073f41] border-[#16777b]" : "text-[#0a172c] border-transparent hover:text-[#16777b]"}`}
+                >
+                  {isDone && (
+                    <span className="w-4 h-4 rounded-full bg-[#073f41] text-white flex items-center justify-center flex-shrink-0">
+                      <Check className="w-2.5 h-2.5" strokeWidth={4} />
+                    </span>
+                  )}
+                  {item.name}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"><LogoMark height={44} /></div>
+          <div className="flex items-center gap-3 text-[#0a172c]">
+            <span className="hidden md:inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#e6f3f3] border border-[#99cdcf] text-[#073f41] text-[13px] font-bold uppercase tracking-wide whitespace-nowrap">
+              {program ? program : "Aalborg City ..."}
+            </span>
+          </div>
+        </header>
+
+        <div className="flex flex-1 min-h-0 gap-3 p-3">
         {/* Sidebar */}
-        <aside className="bg-white/70 backdrop-blur-sm border-r border-slate-200 overflow-y-auto">
-          <div className="p-6">
-            <h2 className="text-sm font-semibold text-center text-slate-600 uppercase tracking-wider mb-4">
-              Kasketter
-            </h2>
-            <nav className="">
+        <aside className="w-[92px] flex-shrink-0 bg-white rounded-[28px] border border-black/[0.35] overflow-y-auto no-scrollbar">
+          <div className="py-3 px-2">
+            <nav className="flex flex-col items-center gap-3">
               {menuItems.filter(item => visibilityConfig?.[item.name] !== false).map((item, index) => (
                 <button
                   key={index}
-                  onClick={() => {
-                    const isExtraCover = item.name === "EKSTRABETRÆK";
-                    const isExtraCoverYes = selectedOptions.EKSTRABETRÆK?.Tilvælg?.toLowerCase() === "yes";
-                    const tilvalgMessage = (isExtraCover && isExtraCoverYes) ? "Tilvælg:yes" : "Tilvælg:no";
-
-                    ["preview-iframe", "preview-iframe2"].forEach((id) => {
-                      const iframe = document.getElementById(id);
-                      if (iframe?.contentWindow) {
-                        console.log(
-                          "Sending message to iframe:",
-                          `Page : ${index + 1}`
-                        );
-                        iframe.contentWindow.postMessage(
-                          `Page : ${index + 1}`,
-                          "*"
-                        );
-                        console.log("Sending message to iframe:", tilvalgMessage);
-                        iframe.contentWindow.postMessage(tilvalgMessage, "*");
-
-                        console.log("Sending menu selection message to iframe:", item.name);
-                        iframe.contentWindow.postMessage(item.name, "*");
-                        iframe.contentWindow.postMessage(`${item.name} camera`, "*");
-                        iframe.contentWindow.postMessage(getInnerImagePostMessage(selectedOptions), "*");
-                      } else {
-                        console.log(
-                          "Iframe not ready or program not available"
-                        );
-                      }
-                    });
-                    if (errors && Object.keys(errors).length > 0) {
-                      return;
-                    }
-                    setActiveMenu(item.name);
-
-                    if (item.name !== "EKSTRABETRÆK") {
-                      ["preview-iframe", "preview-iframe2"].forEach((id) => {
-                        const iframe = document.getElementById(id);
-                        if (iframe?.contentWindow) {
-                          iframe.contentWindow.postMessage(
-                            `CoverColor:${selectedOptions.BETRÆK.Farve}`,
-                            "*"
-                          );
-                          iframe.contentWindow.postMessage(
-                            `Topkant:${selectedOptions.BETRÆK.Topkant}`,
-                            "*"
-                          );
-                          iframe.contentWindow.postMessage(
-                            `Kantband:${selectedOptions.BETRÆK.Kantbånd}`,
-                            "*"
-                          );
-                          iframe.contentWindow.postMessage(
-                            `Star:${selectedOptions.BETRÆK.Stjerner}`,
-                            "*"
-                          );
-                          iframe.contentWindow.postMessage(
-                            `Flagband:${selectedOptions.BETRÆK.Flagbånd}`,
-                            "*"
-                          );
-                        } else {
-                          console.log(
-                            "Iframe not ready or program not available"
-                          );
-                        }
-                      });
-                    }
-                  }}
-                  className={`flex items-center px-2 py-3 rounded-xl transition-all duration-200 group ${activeMenu === item.name
-                    ? "bg-white shadow-sm"
-                    : "hover:bg-slate-50 hover:shadow-sm"
+                  onClick={() => goToStep(item, index)}
+                  title={item.name}
+                  className={`relative w-[72px] h-[64px] flex items-center justify-center rounded-[20px] border transition-all duration-200 group ${activeMenu === item.name
+                    ? "bg-[#053638]/25 border-[#053638]/50"
+                    : "border-transparent hover:bg-slate-50"
                     }`}
                 >
-                  <div
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center mr-3 transition-transform duration-200 ${activeMenu === item.name
-                      ? "scale-110"
-                      : "group-hover:scale-105"
-                      }`}
-                  >
-                    <img
-                      src={item.icon}
-                      alt={item.name}
-                      className="w-10 h-10 object-contain"
-                    />
-                  </div>
-
-                  {activeMenu === item.name && (
-                    <div className="ml-auto w-2 h-2 bg-blue-500 rounded-full"></div>
+                  <img
+                    src={item.icon}
+                    alt={item.name}
+                    className="w-12 h-12 object-contain transition-transform duration-200 group-hover:scale-105"
+                  />
+                  {visitedSteps.has(item.name) && (
+                    <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#073f41] text-white flex items-center justify-center">
+                      <Check className="w-2.5 h-2.5" strokeWidth={4} />
+                    </span>
                   )}
                 </button>
               ))}
@@ -1020,12 +1073,12 @@ const StudentDashboard = () => {
         </aside>
 
         {/* Main Content Area */}
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex gap-3 min-w-0 overflow-hidden">
           {/* Configuration Panel */}
           {/* jjjjjjjjjjjj */}
-          <div className="w-[40%] bg-white/50 backdrop-blur-sm flex flex-col h-full border-r border-slate-200" id="desktop-config-panel">
+          <div className="w-[40%] max-w-[620px] min-w-[420px] bg-white rounded-[28px] border border-black/[0.35] flex flex-col h-full overflow-hidden" id="desktop-config-panel">
             {/* jjjjjjjjjjjj */}
-            <div className="p-6 space-y-8 flex-1 overflow-y-auto">
+            <div ref={desktopScrollRef} data-config-scroll="true" className="px-8 pb-12 pt-6 space-y-8 flex-1 min-h-0 overflow-y-auto overscroll-y-contain">
               {activeMenu === "KOKARDE" && (
                 <Bows
                   selectedOptions={selectedOptions.KOKARDE}
@@ -1120,52 +1173,47 @@ const StudentDashboard = () => {
               )}
             </div>
 
-            {/* Desktop Footer (Moved here to be inside Config Panel) */}
-            <div className="p-6 bg-white border-t border-slate-200">
+          </div>
+
+          {/* Preview Panel */}
+          <div className="flex-1 relative bg-[#f7f7f7] rounded-[28px] overflow-hidden min-w-0">
+            {/* Iframe Preview Area */}
+            {/* Floating price + checkout card (Desktop) */}
+            <div className="absolute top-5 right-6 z-40 w-fit max-w-[calc(100%-3rem)]">
               {matchingInstallmentPlan && (
-                <div className="mb-3 px-3.5 py-2 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-lg flex items-center justify-between text-xs">
-                  <span className="font-bold text-emerald-800 flex items-center gap-1.5">
+                <div className="mb-2 px-4 py-2 bg-white border border-[#aeaeae] rounded-2xl flex items-center justify-between gap-4 text-xs shadow-sm">
+                  <span className="font-bold text-[#073f41] flex items-center gap-1.5 whitespace-nowrap">
                     <span className="text-sm">⚡</span> Betal i 3 rater
                   </span>
-                  <span className="text-sm font-semibold text-emerald-700">
+                  <span className="text-sm font-semibold text-[#16777b] whitespace-nowrap">
                     I dag: {matchingInstallmentPlan.downPaymentAmount} kr.
                   </span>
                 </div>
               )}
-              <div className="flex justify-between items-center mb-1">
-                <span className="text-sm font-semibold text-slate-600 uppercase tracking-wider">
-                  Pris
-                </span>
-                <span className="text-xl font-bold text-slate-900 flex items-center">
-                  {calculateTotalPrice().toFixed(2)} DKK
-                  {packageName === 'premium' && <span className="text-sm text-green-600 ml-1">(Inklusive)</span>}
-                </span>
+              <div className="bg-white border border-[#aeaeae] rounded-[26px] py-2.5 pl-6 pr-2.5 flex items-center justify-between gap-5 shadow-[0_4px_40px_rgba(0,0,0,0.08)]">
+                <div className="text-right shrink-0">
+                  <div className="text-xl font-bold text-[#0a172c] flex items-baseline justify-end gap-1.5 whitespace-nowrap">
+                    <span>{calculateTotalPrice().toFixed(2)} DKK</span>
+                    {packageName === 'premium' && <span className="text-sm font-semibold text-[#16777b]">(Inklusive)</span>}
+                  </div>
+                  <div className="text-sm text-[#647080] whitespace-nowrap">
+                    +{getDeliveryFee().toFixed(2)} DKK
+                  </div>
+                </div>
+                <button
+                  onClick={collectSelectedOptions}
+                  disabled={!sizeFlag}
+                  className={`shrink-0 px-6 py-4 rounded-[18px] border text-sm font-bold uppercase tracking-wide whitespace-nowrap transition-all
+                    ${sizeFlag
+                      ? "bg-gradient-to-b from-[#198387] to-[#053638] border-[#aeaeae] text-white shadow-[0_4px_20px_rgba(0,0,0,0.14)] hover:brightness-110"
+                      : "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed"
+                    }`}
+                >
+                  Godkend og Betal
+                </button>
               </div>
-              <div className="flex justify-between items-center mb-6">
-                <span className="text-xs font-semibold text-slate-400">
-                  Ekspeditionsgebyr
-                </span>
-                <span className="text-xs font-semibold text-slate-400">
-                  +{getDeliveryFee().toFixed(2)} DKK
-                </span>
-              </div>
-              <button
-                onClick={collectSelectedOptions}
-                disabled={!sizeFlag}
-                className={`w-full py-3.5 rounded text-sm font-bold uppercase tracking-wider transition-colors
-                  ${sizeFlag
-                    ? "bg-[#16a34a] text-white hover:bg-[#15803d]"
-                    : "bg-slate-100 text-slate-400 cursor-not-allowed"
-                  }`}
-              >
-                Godkend og Betal
-              </button>
             </div>
-          </div>
 
-          {/* Preview Panel */}
-          <div className="flex-1 relative bg-slate-50">
-            {/* Iframe Preview Area */}
             <div className="absolute inset-0 w-full h-full overflow-hidden">
               <iframe
                 id="preview-iframe"
@@ -1181,7 +1229,7 @@ const StudentDashboard = () => {
                 <div style={{
                   position: "absolute",
                   inset: 0,
-                  background: showBlurEffect ? "rgba(255, 255, 255, 0.5)" : "#ffffff",
+                  background: showBlurEffect ? "rgba(247, 247, 247, 0.5)" : "#f7f7f7",
                   backdropFilter: showBlurEffect ? "blur(8px)" : "none",
                   WebkitBackdropFilter: showBlurEffect ? "blur(8px)" : "none",
                   transition: "all 0.5s ease",
@@ -1251,48 +1299,35 @@ const StudentDashboard = () => {
                 </div>
               )}
 
-              {/* Floating AR Button */}
-              <button
-                onClick={() => window.open("https://elipsestudio.com/CapAR/", "_blank")}
-                className="absolute top-4 right-4 z-20 group transition-all duration-300 active:scale-95"
-              >
-                <div className="p-2 bg-white/20 backdrop-blur-md rounded-xl border border-white/30 transition-transform duration-300 group-hover:scale-110 group-hover:bg-white/40 shadow-sm">
-                  <svg viewBox="0 0 24 24" fill="none" className="w-10 h-10 text-green-600 drop-shadow-sm">
-                    <path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" fill="white" fillOpacity="0.8" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-                    <path d="M12 12L20 7.5M12 12V21M12 12L4 7.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-              </button>
             </div>
           </div>
         </div>
+        </div>
       </div>
       {/* moblail */}
-      <div className="md:hidden flex flex-col ">
+      <div className="md:hidden flex flex-col h-full overflow-hidden">
         {/* Mobile Preview Panel - Top */}
-        <div className="flex flex-col h-screen">
+        <div className="flex flex-col h-full overflow-hidden">
           {/* Main content area that will scroll */}
-          <div className="flex-1 flex flex-col overflow-hidden">
-            {/* Preview section (Matches Image 2) - Updated to 300px height */}
-            <div className="relative h-[300px] flex-shrink-0">
-              <div className="bg-white/70 backdrop-blur-sm border-b border-slate-200 h-full">
-                <div className="absolute top-0 left-0 right-0 z-10 flex items-start justify-between p-4 bg-transparent pointer-events-none">
-                  <div className="flex items-start space-x-3 pointer-events-auto">
-                    <div className="w-10 h-10 bg-[#3b59ff] rounded-2xl flex items-center justify-center shadow-lg">
-                      <GraduationCap className="w-5 h-5 text-white" />
-                    </div>
-                    <div className="pt-1">
-                      <h4 className="font-bold text-slate-800 text-base leading-tight">Valgt hue</h4>
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{program}</p>
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            {/* Preview section - Responsive height for iPhone & Android viewports */}
+            <div className="relative h-[clamp(210px,35dvh,300px)] flex-shrink-0">
+              <div className="bg-[#f7f7f7] h-full">
+                <div className="absolute top-0 left-0 right-0 z-40 h-12 flex items-center justify-between px-4 bg-white border-b border-black/5 pointer-events-none">
+                  <div className="flex items-center gap-2 pointer-events-auto min-w-0">
+                    <GraduationCap className="w-5 h-5 text-[#073f41] flex-shrink-0" />
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-[#0a172c] text-[13px] leading-tight">Valgt hue</h4>
+                      <p className="text-[10px] font-bold text-[#647080] uppercase tracking-tight truncate">{program}</p>
                     </div>
                   </div>
 
-                  <div className="pointer-events-auto">
-                    <img src={LOGO} className="h-10 object-contain" alt="Student Life" />
+                  <div className="pointer-events-auto absolute left-1/2 -translate-x-1/2">
+                    <LogoMark height={28} />
                   </div>
                 </div>
 
-                <div className="h-full overflow-hidden relative">
+                <div className="h-full overflow-hidden relative pt-12 z-10" style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}>
                   <iframe
                     id="preview-iframe2"
                     src=""
@@ -1300,14 +1335,19 @@ const StudentDashboard = () => {
                     frameBorder="0"
                     title="3D Student Card Preview"
                     onLoad={handleIframeLoad}
+                    style={{ touchAction: 'pan-x pan-y' }}
                   />
 
                   {/* Model Loading Overlay - Mobile */}
                   {!isModelLoaded && (
                     <div style={{
                       position: "absolute",
-                      inset: 0,
-                      background: showBlurEffect ? "rgba(255, 255, 255, 0.5)" : "#ffffff",
+                      top: 48,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      paddingBottom: 16,
+                      background: showBlurEffect ? "rgba(247, 247, 247, 0.5)" : "#f7f7f7",
                       backdropFilter: showBlurEffect ? "blur(8px)" : "none",
                       WebkitBackdropFilter: showBlurEffect ? "blur(8px)" : "none",
                       transition: "all 0.5s ease",
@@ -1315,7 +1355,7 @@ const StudentDashboard = () => {
                       flexDirection: "column",
                       alignItems: "center",
                       justifyContent: "center",
-                      zIndex: 30,
+                      zIndex: 10,
                       gap: 24,
                     }}>
 
@@ -1369,9 +1409,12 @@ const StudentDashboard = () => {
             </div>
 
             {/* Category Navigation (Matches User Image) */}
-            <div className="bg-white/70 backdrop-blur-sm border-t border-green-600 flex-shrink-0 z-20">
-              <div className="flex overflow-x-auto no-scrollbar py-2 px-4">
-                <div className="flex items-end space-x-4">
+            <div className="bg-white rounded-t-[24px] border border-black/[0.2] shadow-[0_-4px_30px_rgba(0,0,0,0.08)] flex-shrink-0 z-20 -mt-4 relative">
+              <div
+                className="flex overflow-x-auto no-scrollbar pt-3 pb-1 px-4"
+                style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}
+              >
+                <div className="flex items-end space-x-3">
                   {menuItems.filter(item => visibilityConfig?.[item.name] !== false).map((item, index) => {
                     const isActive = activeMenu === item.name;
                     return (
@@ -1395,7 +1438,7 @@ const StudentDashboard = () => {
                         }}
                         className="flex-shrink-0 flex flex-col items-center relative pb-3"
                       >
-                        <div className={`w-14 h-14 rounded-full border transition-all duration-300 flex items-center justify-center ${isActive ? "border-green-600 bg-white" : "border-slate-100 bg-slate-50"
+                        <div className={`w-14 h-14 rounded-[18px] border transition-all duration-300 flex items-center justify-center ${isActive ? "border-[#053638]/50 bg-[#053638]/25" : "border-transparent bg-transparent"
                           }`}>
                           <img
                             src={item.icon}
@@ -1403,33 +1446,32 @@ const StudentDashboard = () => {
                             className="w-9 h-9 object-contain"
                           />
                         </div>
+                        {visitedSteps.has(item.name) && (
+                          <span className="absolute top-0 right-0 w-4 h-4 rounded-full bg-[#073f41] text-white flex items-center justify-center">
+                            <Check className="w-2.5 h-2.5" strokeWidth={4} />
+                          </span>
+                        )}
                         {isActive && (
-                          <div className="absolute bottom-0 left-0 right-0 h-[4.5px] bg-green-600 rounded-full transition-all duration-300"></div>
+                          <div className="absolute bottom-0 left-2 right-2 h-[3px] bg-[#16777b] rounded-full transition-all duration-300"></div>
                         )}
                       </button>
                     );
                   })}
-                  <button
-                    onClick={() => window.open("https://elipsestudio.com/CapAR/", "_blank")}
-                    className="flex-shrink-0 flex flex-col items-center relative pb-3"
-                  >
-                    <div className="w-14 h-14 rounded-full border border-slate-100 bg-slate-50 transition-all duration-300 flex items-center justify-center hover:border-blue-600 active:scale-95">
-                      <svg viewBox="0 0 24 24" fill="none" className="w-9 h-9 text-green-600">
-                        <path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-                        <path d="M12 12L20 7.5M12 12V21M12 12L4 7.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </div>
-
-                  </button>
                 </div>
               </div>
             </div>
 
             {/* jjjjjjjjjjjj */}
-            <div className="flex-1 overflow-y-auto" id="mobile-config-panel">
+            <div
+              ref={mobileScrollRef}
+              data-config-scroll="true"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain bg-white"
+              id="mobile-config-panel"
+              style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
+            >
               {/* jjjjjjjjjjjj */}
               {isConfigOpen && (
-                <div className="p-4 space-y-6">
+                <div className="p-4 pb-10 space-y-6">
                   {/* Keep all components mounted but conditionally show based on activeMenu */}
                   {activeMenu === "KOKARDE" && (
                     <Bows
@@ -1531,28 +1573,31 @@ const StudentDashboard = () => {
             {/* Sidebar - Now inside the scrollable area but above footer */}
           </div>
 
-          {/* Fixed Footer - Always visible at bottom */}
-          <div className="bg-white/70 backdrop-blur-sm border-t border-green-600 p-4 flex-shrink-0">
+          {/* Fixed Footer - Always visible at bottom (iPhone safe-area aware) */}
+          <div
+            className="bg-white border-t border-[#aeaeae] px-4 pt-3 flex-shrink-0 shadow-[0_-4px_30px_rgba(0,0,0,0.06)]"
+            style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+          >
             {matchingInstallmentPlan && (
-              <div className="mb-2.5 px-3 py-1.5 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-lg flex items-center justify-between text-xs">
-                <span className="font-bold text-emerald-800 flex items-center gap-1">
+              <div className="mb-2.5 px-3 py-1.5 bg-[#e6f3f3] border border-[#99cdcf] rounded-xl flex items-center justify-between text-xs">
+                <span className="font-bold text-[#073f41] flex items-center gap-1">
                   <span className="text-sm">⚡</span> Betal i 3 rater
                 </span>
-                <span className="font-semibold text-emerald-700">
+                <span className="font-semibold text-[#16777b]">
                   I dag: {matchingInstallmentPlan.downPaymentAmount} kr.
                 </span>
               </div>
             )}
             <div className="flex justify-between items-center mb-3">
-              <span className="text-sm font-medium text-slate-600">
+              <span className="text-sm font-bold text-[#0a172c]">
                 Samlet pris
               </span>
               <div className="text-right">
-                <div className="text-xl font-bold text-slate-900 flex items-center justify-end">
+                <div className="text-xl font-bold text-[#0a172c] flex items-center justify-end">
                   {calculateTotalPrice().toFixed(2)} DKK
-                  {packageName === 'premium' && <span className="text-sm text-green-600 ml-1">(Inklusive)</span>}
+                  {packageName === 'premium' && <span className="text-sm text-[#16777b] ml-1">(Inklusive)</span>}
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-[#647080]">
 
                   Servicegebyr på {getDeliveryFee()},00 kr. inkl.
 
@@ -1562,9 +1607,9 @@ const StudentDashboard = () => {
             <button
               onClick={collectSelectedOptions}
               disabled={!sizeFlag}
-              className={`w-full py-3 rounded-xl font-semibold transition-all duration-200 shadow-md ${sizeFlag
-                ? "bg-gradient-to-r from-green-600 to-green-700 text-white hover:from-green-700 hover:to-green-800 hover:shadow-lg"
-                : "bg-gray-300 text-gray-500 cursor-not-allowed"
+              className={`w-full py-3.5 rounded-[18px] border border-[#aeaeae] font-bold uppercase tracking-wide transition-all duration-200 shadow-md ${sizeFlag
+                ? "bg-gradient-to-b from-[#198387] to-[#053638] text-white hover:brightness-110"
+                : "bg-gray-200 text-gray-500 cursor-not-allowed"
                 }`}
             >
               Godkend og Betal

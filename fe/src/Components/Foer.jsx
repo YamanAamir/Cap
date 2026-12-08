@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { buildLiningExportDataUrl } from '../utils/liningCanvas';
 import LiningPhotoEditor from './LiningPhotoEditor';
+import { SwatchDropdownRow, PillGrid } from "./ui";
 
 const LINING_IMAGE_KEY = 'Indvendigt foer billede';
 const LINING_LAYOUT_KEY = 'Indvendigt foer billede layout';
@@ -295,52 +296,18 @@ const Foer = ({ selectedOptions = {}, onOptionChange, currentEmblem, program, vi
 
     // ====================== Reusable Components ======================
     const ColorSelector = ({ label, currentSelection, onSelectionChange, colorOptions }) => (
-        <div className="space-y-4 mt-6">
-            <label className="text-sm font-semibold text-slate-700">{label}</label>
-            <div className="flex space-x-3">
-                {colorOptions.map(opt => (
-                    <button
-                        key={opt.value}
-                        onClick={() => onSelectionChange(opt.value)}
-                        className={`w-12 h-12 rounded-xl border-2 transition-all hover:scale-110 flex items-center justify-center ${currentSelection === opt.value
-                            ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                            : 'border-slate-200 hover:border-slate-400'
-                            }`}
-                        style={{ backgroundColor: opt.color }}
-                        title={opt.name}
-                    />
-                ))}
-            </div>
-            <p className="text-sm mt-2 text-slate-600">Valgt: {currentSelection || 'Ingen'}</p>
-        </div>
+        <SwatchDropdownRow
+            label={label}
+            options={colorOptions}
+            isSelected={(o) => o.value === currentSelection}
+            onPick={(o) => onSelectionChange(o.value)}
+            valueText={currentSelection || 'Ingen'}
+        />
     );
 
     const TypeSelector = ({ label, currentSelection, onSelectionChange, options, disabled }) => (
-        <div className={`space-y-4 mt-6 ${disabled ? 'pointer-events-none' : ''}`}>
-            <div>
-                <label className={`text-sm font-semibold transition-colors ${disabled ? 'text-slate-400' : 'text-slate-700'}`}>{label}</label>
-                <div className="mt-1">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors ${disabled ? 'bg-slate-100 text-slate-400' : 'bg-blue-100 text-blue-800'}`}>
-                        {currentSelection || 'Ingen'}
-                    </span>
-                </div>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-                {options.map(type => (
-                    <button
-                        key={type}
-                        disabled={disabled}
-                        onClick={() => onSelectionChange(type)}
-                        className={`px-6 py-3 rounded-xl font-medium transition-all ${currentSelection === type
-                            ? (disabled ? 'bg-slate-300 text-white' : 'bg-blue-600 text-white shadow-md')
-                            : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
-                            } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    >
-                        {type}
-                    </button>
-                ))}
-            </div>
+        <div className="mt-2">
+            <PillGrid label={label} options={options} current={currentSelection} onPick={onSelectionChange} disabled={disabled} />
 
             {currentSelection === 'Satin' && (
                 <ColorSelector

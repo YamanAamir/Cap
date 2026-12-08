@@ -219,6 +219,7 @@ import purplegold from '../assets/rosent/purplegold.webp';
 import purplesilver from '../assets/rosent/purplesilver.webp';
 
 
+import { SwatchDropdownRow, ToggleTiles, PillGrid, TileGrid } from "./ui";
 const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, pakke, visibilityConfig = {} }) => {
     const isVisible = (key) => visibilityConfig?.['EKSTRABETRÆK_' + key] !== false;
 
@@ -1186,58 +1187,19 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
         sendToActiveIframe(msg);
     }, [topEmbroiderySelection]);
 
-    const AccessorySelector = ({
-        label,
-        currentSelection,
-        onSelectionChange
-    }) => (
-        <div className="space-y-4">
-            <div>
-                <label className="text-sm font-semibold text-slate-700">{label}</label>
-            </div>
-            <div className="flex space-x-3">
-                {accessoryOptions.map((option) => (
-                    <button
-                        key={option.value}
-                        onClick={() => onSelectionChange(option.value)}
-                        className={`w-12 h-12 rounded-xl border-2 transition-all duration-200 hover:scale-110 ${currentSelection === option.value
-                            ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                            : 'border-slate-200 hover:border-slate-400'
-                            }`}
-                    >
-                        {option.icon}
-                    </button>
-                ))}
-            </div>
-        </div>
+    const AccessorySelector = ({ label, currentSelection, onSelectionChange }) => (
+        <ToggleTiles label={label} options={accessoryOptions} current={currentSelection} onPick={onSelectionChange} />
     );
 
 
-    const Selector = ({ label, currentSelection, onSelectionChange, options, type = 'color' }) => (
-        <div className="space-y-4 mt-6">
-            <div className="flex items-center justify-between flex-wrap">
-                <div>
-                    <label className="text-sm font-semibold text-slate-700">{label}</label>
-                </div>
-            </div>
-            <div className="flex space-x-3 flex-wrap">
-                {options.map(option => (
-                    <button
-                        key={option.value}
-                        onClick={() => onSelectionChange(option.value)}
-                        className={`w-12 h-12 rounded-xl border-2 mb-2 transition-all duration-200 overflow-hidden hover:scale-110 flex items-center justify-center ${currentSelection === option.value
-                            ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                            : 'border-slate-200 hover:border-slate-400'
-                            }`}
-                        style={option.color ? { backgroundColor: option.color } : {}}
-                        title={option.name}
-                    >
-                        {option.img && <img src={option.img} alt={option.name} className="w-14 h-14 object-contain" />}
-                    </button>
-                ))}
-            </div>
-            <p className="text-sm mt-2 text-slate-700">Valgt: {currentSelection}</p>
-        </div>
+    const Selector = ({ label, currentSelection, onSelectionChange, options }) => (
+        <SwatchDropdownRow
+            label={label}
+            options={options}
+            isSelected={(o) => o.value === currentSelection}
+            onPick={(o) => onSelectionChange(o.value)}
+            valueText={currentSelection}
+        />
     );
 
     return (
@@ -1280,36 +1242,13 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
 
                     {selectedFlagbånd === 'Yes' && (
 
-                        <div className="space-y-4 mt-6">
-                            <div className="flex items-center justify-between flex-wrap">
-                                <div>
-                                    <label className="text-sm font-semibold text-slate-700">Flagbånd</label>
-                                </div>
-                            </div>
-                            <div className=" space-x-3 ">
-                                {flagbandOptions.map((option) => (
-                                    <div
-                                        key={option.value}
-                                        onClick={() => setSelectedFlagbåndOption(option.value)}
-                                        className={`w-65 h-12 rounded-xl border-2 mb-2 transition-all duration-200 overflow-hidden hover:scale-110 flex items-center justify-center ${selectedFlagbåndOption === option.value
-                                            ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                                            : 'border-slate-200 hover:border-slate-400'
-                                            }`}
-                                        style={option.color ? { backgroundColor: option.color || option.value } : {}}
-                                        title={option.name}
-                                    >
-                                        {option.img && (
-                                            <img
-                                                src={option.img}
-                                                alt={option.name}
-                                                className="w-70 h-50 object-contain"
-                                            />
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                            <p className="text-sm mt-2 text-slate-700">Valgt: {selectedFlagbåndOption}</p>
-                        </div>
+                        <SwatchDropdownRow
+                            label="Flagbånd design"
+                            options={flagbandOptions}
+                            isSelected={(o) => o.value === selectedFlagbåndOption}
+                            onPick={(o) => setSelectedFlagbåndOption(o.value)}
+                            valueText={selectedFlagbåndOption}
+                        />
                     )}
                 </>
             )}
@@ -1331,134 +1270,79 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
 
             {/* Top Embroidery */}
             {pakke !== 'basichue' && (
-            <div className="space-y-4 mt-8">
-                <div>
-                    <label className="text-sm font-semibold text-slate-700">Top broderi</label>
-                    <div className="flex items-center gap-2 mt-1">
-                        {pakke?.toLowerCase() === 'premium' ? (
-                            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-amber-100 to-yellow-200 text-amber-800">
-                                Inkluderet i pakken
-                            </span>
-                        ) : (
-                            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-amber-100 to-yellow-200 text-amber-800">
-                                + 149 DKK
-                            </span>
-                        )}
-                    </div>
+                <div className="mt-2">
+                    <TileGrid
+                        label="Top broderi"
+                        valueText={`Valgt: ${topEmbroiderySelection}`}
+                        selectedClass="bg-white border-[#073f41] ring-2 ring-[#16777b]/40"
+                        options={[
+                            { value: 'Ingen', label: 'Ingen', img: coverColorOptionsimg2 },
+                            { value: 'Top broderi 1', label: 'Top broderi 1', img: isGoldEmblem ? topDesign1Gold : topDesign1Silver },
+                            { value: 'Top broderi 2', label: 'Top broderi 2', img: isGoldEmblem ? topDesign3Gold : topDesign3Silver },
+                            { value: 'Top broderi 3', label: 'Top broderi 3', img: isGoldEmblem ? topDesign2Gold : topDesign2Silver },
+                            { value: 'Top broderi 4', label: 'Top broderi 4', img: isGoldEmblem ? topDesign4Gold : topDesign4Silver },
+                            { value: 'Top broderi 5', label: 'Top broderi 5', img: isGoldEmblem ? topDesign5Gold : topDesign5Silver },
+                            { value: 'Top broderi 6', label: 'Top broderi 6', img: isGoldEmblem ? topDesign6Gold : topDesign6Silver },
+                            { value: 'Top broderi 7', label: 'Top broderi 7', img: isGoldEmblem ? topDesign7Gold : topDesign7Silver },
+                        ].map((option) => ({
+                            key: option.value,
+                            name: option.label,
+                            img: option.img,
+                            selected: topEmbroiderySelection === option.value,
+                            onPick: () => setTopEmbroiderySelection(option.value),
+                        }))}
+                    />
+                    <p className="mt-2">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#e6f3f3] text-[#073f41]">
+                            {pakke?.toLowerCase() === 'premium' ? 'Inkluderet i pakken' : '+ 149 DKK'}
+                        </span>
+                    </p>
                 </div>
-                <div className="flex space-x-3 mt-4">
-                    {[
-                        { value: 'Ingen', label: 'Ingen', img: coverColorOptionsimg2 },
-                        { value: 'Top broderi 1', label: 'Top broderi 1', img: isGoldEmblem ? topDesign1Gold : topDesign1Silver },
-                        { value: 'Top broderi 2', label: 'Top broderi 2', img: isGoldEmblem ? topDesign3Gold : topDesign3Silver },
-                        { value: 'Top broderi 3', label: 'Top broderi 3', img: isGoldEmblem ? topDesign2Gold : topDesign2Silver },
-                        { value: 'Top broderi 4', label: 'Top broderi 4', img: isGoldEmblem ? topDesign4Gold : topDesign4Silver },
-                        { value: 'Top broderi 5', label: 'Top broderi 5', img: isGoldEmblem ? topDesign5Gold : topDesign5Silver },
-                        { value: 'Top broderi 6', label: 'Top broderi 6', img: isGoldEmblem ? topDesign6Gold : topDesign6Silver },
-                        { value: 'Top broderi 7', label: 'Top broderi 7', img: isGoldEmblem ? topDesign7Gold : topDesign7Silver },
-                    ].map((option) => (
-                        <button
-                            key={option.value}
-                            onClick={() => setTopEmbroiderySelection(option.value)}
-                            className={`w-14 h-14 rounded-xl border-2 transition-all duration-200 hover:scale-110 flex items-center justify-center bg-white ${topEmbroiderySelection === option.value
-                                ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                                : 'border-slate-200 hover:border-slate-400'
-                                }`}
-                            title={option.label}
-                        >
-                            {option.img ? (
-                                <img src={option.img} alt={option.label} className="w-full h-full object-contain rounded-lg " />
-                            ) : (
-                                <span className="text-[10px] text-slate-400 font-medium text-center">Img</span>
-                            )}
-                        </button>
-                    ))}
-                </div>
-                <p className="text-sm mt-3 text-slate-700 font-medium">Valgt: {topEmbroiderySelection}</p>
-            </div>
             )}
 
             {pakke !== 'basichue' && (
-            <>
-            <div className="mt-8">
-                <h3 className="text-xl font-bold text-slate-900">ROSET & EMBLEM</h3>
-            </div>
+                <>
+                    <div className="mt-6">
+                        <h3 className="text-[24px] sm:text-[28px] font-bold text-[#0a172c] leading-none">ROSET &amp; EMBLEM</h3>
+                    </div>
+                    <hr className="border-[#d6d9db] mt-3 mb-4" />
 
-            <div className="space-y-4 mt-6">
-                <label className="text-sm font-semibold text-slate-700">Roset farve</label>
-                <div className="flex space-x-3 flex-wrap">
-                    {(selectedEmblem.name === 'Guld' ? guldcolors : sulvcolors).map((color) => (
-                        <button
-                            key={color.name}
-                            onClick={() => setSelectedRosetteColor(color)}
-                            className={`w-12 h-12 rounded-xl border-2 flex justify-center items-center mb-2 transition-all duration-200 hover:scale-110 ${selectedRosetteColor.name === color.name
-                                ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                                : 'border-slate-200 hover:border-slate-400'
-                                }`}
-                        >
-                            {color.img && <img src={color.img} alt={color.name} className="w-8 h-8 object-contain" />}
-                        </button>
-                    ))}
-                </div>
-                <p className="text-sm text-slate-700">Valgt: {selectedRosetteColor.name}</p>
-            </div>
+                    <SwatchDropdownRow
+                        label="Roset farve"
+                        options={selectedEmblem.name === 'Guld' ? guldcolors : sulvcolors}
+                        isSelected={(c) => selectedRosetteColor.name === c.name}
+                        onPick={setSelectedRosetteColor}
+                        valueText={selectedRosetteColor.name}
+                    />
 
-            <div className="space-y-4 mt-6">
-                <label className="text-sm font-semibold text-slate-700">Emblem Farve</label>
-                <div className="flex space-x-3">
-                    {emblemOptions.map((emblem) => (
-                        <button
-                            key={emblem.value}
-                            onClick={() => handleEmblemChange(emblem)}
-                            className={`w-12 h-12 rounded-xl border-2 transition-all duration-200 hover:scale-110 ${selectedEmblem.value === emblem.value
-                                ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                                : 'border-slate-200 hover:border-slate-400'
-                                }`}
-                            style={{ backgroundColor: emblem.color }}
-                            title={emblem.name}
-                        />
-                    ))}
-                </div>
-                <p className="text-sm text-slate-700">Valgt: {selectedEmblem.name}</p>
-            </div>
+                    <SwatchDropdownRow
+                        label="Emblem Farve"
+                        options={emblemOptions}
+                        isSelected={(e) => selectedEmblem.value === e.value}
+                        onPick={handleEmblemChange}
+                        valueText={selectedEmblem.name}
+                    />
 
-            <div className="space-y-4 mt-6">
-                <label className="text-sm font-semibold text-slate-700">Kategori</label>
-                <div className="flex space-x-3 flex-wrap">
-                    {['Signature', 'Prestige', 'Stjernetegn'].map((type) => (
-                        <button
-                            key={type}
-                            onClick={() => handlePrestigeChange(type)}
-                            className={`px-6 py-3 rounded-xl text-sm font-medium m-1 transition-all duration-200 ${selectedPrestige === type
-                                ? 'bg-blue-600 text-white shadow-md'
-                                : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300 hover:shadow-sm'
-                                }`}
-                        >
-                            {type}
-                        </button>
-                    ))}
-                </div>
-            </div>
+                    <PillGrid
+                        label="Kategori"
+                        options={['Signature', 'Prestige', 'Stjernetegn']}
+                        current={selectedPrestige}
+                        onPick={handlePrestigeChange}
+                        cols={3}
+                    />
 
-            <div className="space-y-4 mt-6">
-                <label className="text-sm font-semibold text-slate-700">Emblem Type</label>
-                <div className="flex flex-wrap gap-3">
-                    {currentTypeOptions.map((type, index) => (
-                        <button
-                            key={index}
-                            onClick={() => setSelectedType(type.name)}
-                            className={`w-14 h-14 border-2 rounded-xl overflow-hidden hover:shadow-md transition-all duration-200 flex items-center justify-center ${selectedType === type.name
-                                ? 'border-blue-500 ring-2 ring-blue-200 ring-offset-2'
-                                : 'border-slate-200 hover:border-blue-300'
-                                }`}
-                        >
-                            <img src={type.icon} alt={type.name} className="w-10 h-10 object-contain" />
-                        </button>
-                    ))}
-                </div>
-                <p className="text-sm text-slate-700">Valgt: {selectedType}</p>
-            </div>
-            </>
+                    <TileGrid
+                        label="Emblem Type"
+                        valueText={`Valgt: ${selectedType}`}
+                        options={currentTypeOptions.map((type, index) => ({
+                            key: index,
+                            name: type.name,
+                            img: type.icon,
+                            selected: selectedType === type.name,
+                            onPick: () => setSelectedType(type.name),
+                        }))}
+                    />
+                </>
             )}
         </>
     );

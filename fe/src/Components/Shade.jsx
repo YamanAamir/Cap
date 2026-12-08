@@ -3,6 +3,7 @@ import { translateTextToArabic } from '../utils/arabicTranslator';
 import img1 from '../assets/shadeimages/glimmer.webp';
 import img2 from '../assets/shadeimages/none.webp';
 import img3 from '../assets/shadeimages/shade.webp';
+import { SwatchDropdownRow, PillGrid } from "./ui";
 
 const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig = {}, pakke }) => {
     const isVisible = (key) => visibilityConfig?.['SKYGGE_' + key] !== false;
@@ -500,55 +501,17 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
     ].filter(opt => isVisible(`Skyggebånd_${opt.name}`));
 
     const Selector = ({ label, currentSelection, onSelectionChange, options }) => (
-        <div className="space-y-4 mt-6">
-            <div className="flex items-center justify-between">
-                <div><label className="text-sm font-semibold text-slate-700">{label}</label></div>
-            </div>
-            <div className="flex space-x-3">
-                {options.map((option) => (
-                    <button
-                        key={option.value}
-                        onClick={() => onSelectionChange(option.value)}
-                        className={`w-12 h-12 rounded-xl border-2 transition-all duration-200 hover:scale-110 flex items-center justify-center ${currentSelection === option.value
-                            ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                            : 'border-slate-200 hover:border-slate-400'
-                            }`}
-                        style={option.color ? { backgroundColor: option.color } : {}}
-                        title={option.name}
-                    >
-                        {option.img && <img src={option.img} alt={option.name} className="w-8 h-8 object-contain" />}
-                    </button>
-                ))}
-            </div>
-            <p className="text-sm mt-2 text-slate-700">Valgt: {currentSelection}</p>
-        </div>
+        <SwatchDropdownRow
+            label={label}
+            options={options}
+            isSelected={(o) => o.value === currentSelection}
+            onPick={(o) => onSelectionChange(o.value)}
+            valueText={currentSelection}
+        />
     );
 
     const TypeSelector = ({ label, currentSelection, onSelectionChange, options }) => (
-        <div className="space-y-4 mt-6">
-            <div>
-                <label className="text-sm font-semibold text-slate-700">{label}</label>
-                <div className="flex items-center gap-2 mt-1">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        {currentSelection}
-                    </span>
-                </div>
-            </div>
-            <div className="flex space-x-3">
-                {options.map((type) => (
-                    <button
-                        key={type}
-                        onClick={() => onSelectionChange(type)}
-                        className={`px-6 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${currentSelection === type
-                            ? 'bg-blue-600 text-white shadow-md'
-                            : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300 hover:shadow-sm'
-                            }`}
-                    >
-                        {type}
-                    </button>
-                ))}
-            </div>
-        </div>
+        <PillGrid label={label} options={options} current={currentSelection} onPick={onSelectionChange} />
     );
 
     return (
@@ -568,7 +531,7 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
                 </>
             )}
 
-            <div className="bg-white/70 border border-white/50 rounded-2xl mt-6">
+            <div className="bg-white/70 border border-white/50 rounded-2xl p-4 mt-6">
                 <div className="flex items-center justify-between mb-3">
                     <div><h4 className="font-semibold text-slate-800">Skyggegravering</h4></div>
                 </div>
@@ -578,7 +541,7 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
                 </div>
                 <div className="space-y-4">
                     <div className="relative">
-                        <span className="inline-flex items-center px-3 pt-2 rounded-full text-xs font-bold">Maks. 30 Tegn</span>
+                        <span className="inline-flex items-center pt-1 text-xs font-bold text-slate-500">Maks. 30 Tegn</span>
                         <input type="text" value={inputLine1} onChange={(e) => setInputLine1(e.target.value)} onKeyDown={handleKeyPressLine1} placeholder="Linje 1" maxLength={30}
                             className="w-full mt-2 mb-1 px-4 py-4 rounded-2xl border-2 border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all duration-200 bg-white/80 backdrop-blur-sm text-slate-700 placeholder-slate-400" />
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-4 px-1">
@@ -621,7 +584,7 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
                             </div>
                         </div>
 
-                        <span className="inline-flex items-center px-3 pt-2 rounded-full text-xs font-bold">Maks. 30 Tegn</span>
+                        <span className="inline-flex items-center pt-1 text-xs font-bold text-slate-500">Maks. 30 Tegn</span>
                         <input type="text" value={inputLine2} onChange={(e) => setInputLine2(e.target.value)} onKeyDown={handleKeyPressLine2} placeholder="Linje 2" maxLength={30}
                             className="w-full mt-2 mb-1 px-4 py-4 rounded-2xl border-2 border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all duration-200 bg-white/80 backdrop-blur-sm text-slate-700 placeholder-slate-400" />
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-4 px-1">
@@ -664,7 +627,7 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
                             </div>
                         </div>
 
-                        <span className="inline-flex items-center px-3 pt-2 rounded-full text-xs font-bold">Maks. 30 Tegn</span>
+                        <span className="inline-flex items-center pt-1 text-xs font-bold text-slate-500">Maks. 30 Tegn</span>
                         <input type="text" value={inputLine3} onChange={(e) => setInputLine3(e.target.value)} onKeyDown={handleKeyPressLine3} placeholder="Linje 3" maxLength={30}
                             className="w-full mt-2 mb-1 px-4 py-4 rounded-2xl border-2 border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all duration-200 bg-white/80 backdrop-blur-sm text-slate-700 placeholder-slate-400" />
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">

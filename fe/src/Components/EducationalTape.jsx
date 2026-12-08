@@ -13,6 +13,7 @@ import silver from '../assets/button images/silver.webp';
 import gold from '../assets/button images/gold.webp';
 import stuBandImg from '../assets/button images/stu_band.jpg';
 import landmandBandImg from '../assets/images/landmandBandImg.png';
+import { SwatchDropdownRow, PillGrid } from "./ui";
 const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke, currentEmblem, visibilityConfig = {} }) => {
     // State variables with descriptive names
     const cameraTriggers = useRef({});
@@ -647,76 +648,18 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
     // }
     // }, [selectedChinStrapColor])
     // Reusable color selector component
-    const ColorSelector = ({
-        label,
-        currentSelection,
-        onSelectionChange,
-        colorOptions
-    }) => (
-        <div className="space-y-4 mt-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <label className="text-sm font-semibold text-slate-700">{label}</label>
-                </div>
-            </div>
-            <div className="flex space-x-3 flex-wrap">
-                {colorOptions.map((colorOption) => (
-                    <>
-                        <button
-                            key={colorOption.value}
-                            onClick={() => onSelectionChange(colorOption.name)}
-                            className={`w-12 h-12 flex m-1 justify-center items-center rounded-xl border-2 transition-all overflow-hidden duration-200 hover:scale-110 ${currentSelection === colorOption.name
-                                ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                                : 'border-slate-200 hover:border-slate-400'
-                                }`}
-                            style={{ background: colorOption.background || colorOption.color || colorOption.value }}
-                            title={colorOption.name}
-                        >
-                            {colorOption.img && (
-                                <img
-                                    src={colorOption.img}
-                                    alt={colorOption.name}
-                                    className={colorOption.name === 'STU' || colorOption.name === 'Grøn' ? "w-full h-full object-cover" : "w-12 h-12 object-contain"}
-                                />
-                            )}
-                        </button>
-                    </>
-                ))}
-            </div>
-            <p className="text-sm mt-2 text-slate-700">Valgt: {currentSelection}</p>
-        </div>
+    const ColorSelector = ({ label, currentSelection, onSelectionChange, colorOptions }) => (
+        <SwatchDropdownRow
+            label={label}
+            options={colorOptions}
+            isSelected={(o) => o.name === currentSelection}
+            onPick={(o) => onSelectionChange(o.name)}
+            valueText={currentSelection}
+        />
     );
     // Reusable type selector component
-    const TypeSelector = ({
-        label,
-        currentSelection,
-        onSelectionChange,
-        options
-    }) => (
-        <div className="space-y-4 mt-6">
-            <div>
-                <label className="text-sm font-semibold text-slate-700">{label}</label>
-                <div className="flex items-center gap-2 mt-1">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        {currentSelection}
-                    </span>
-                </div>
-            </div>
-            <div className="flex space-x-3 flex-wrap">
-                {options.map((type) => (
-                    <button
-                        key={type}
-                        onClick={() => onSelectionChange(type)}
-                        className={`px-6 py-3 rounded-xl m-3 text-sm font-medium transition-all duration-200 ${currentSelection === type
-                            ? 'bg-blue-600 text-white shadow-md'
-                            : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300 hover:shadow-sm'
-                            }`}
-                    >
-                        {type}
-                    </button>
-                ))}
-            </div>
-        </div>
+    const TypeSelector = ({ label, currentSelection, onSelectionChange, options }) => (
+        <PillGrid label={label} options={options} current={currentSelection} onPick={onSelectionChange} />
     );
     return (
         <>

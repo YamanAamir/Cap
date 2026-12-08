@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ToggleTiles } from "./ui";
 
 const Size = ({ selectedOptions = {}, onOptionChange, size, visibilityConfig = {} }) => {
     const isVisible = (key) => visibilityConfig?.['STORRELSE_' + key] !== false;
@@ -55,50 +56,20 @@ const Size = ({ selectedOptions = {}, onOptionChange, size, visibilityConfig = {
     const SizeSelector = ({ label, currentSelection, onSelectionChange, sizeOptions }) => {
         const optionsWithNo = ['No', ...sizeOptions];
         return (
-            <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <label className="text-sm font-semibold text-slate-700">{label}</label>
-                        <p className="text-xs text-slate-500">{currentSelection === 'No' ? 'Ingen størrelse valgt' : currentSelection}</p>
-                    </div>
-                </div>
-                <div className="flex space-x-3 flex-wrap">
-                    {optionsWithNo.map((sz) => (
-                        <button
-                            key={sz}
-                            onClick={() => onSelectionChange(sz)}
-                            className={`w-12 h-12 rounded-xl border-2 transition-all duration-200 hover:scale-110 my-3 flex items-center justify-center ${currentSelection === sz
-                                ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2 bg-blue-100'
-                                : 'border-slate-200 hover:border-slate-400 bg-white'
-                                }`}
-                        >
-                            {sz === 'No' ? '❌' : sz}
-                        </button>
-                    ))}
-                </div>
+            <div>
+                <ToggleTiles
+                    label={label}
+                    options={optionsWithNo.map((sz) => ({ value: sz, name: sz, icon: sz === 'No' ? '❌' : sz }))}
+                    current={currentSelection}
+                    onPick={onSelectionChange}
+                />
+                <p className="text-sm text-[#5b6575] mt-2">{currentSelection === 'No' ? 'Ingen størrelse valgt' : currentSelection}</p>
             </div>
         );
     };
 
     const OptionSelector = ({ label, currentSelection, onSelectionChange, options }) => (
-        <div className="space-y-4">
-            <div><label className="text-sm font-semibold text-slate-700">{label}</label></div>
-            <div className="flex space-x-3">
-                {options.map((option) => (
-                    <button
-                        key={option.value}
-                        onClick={() => onSelectionChange(option.value)}
-                        className={`w-12 h-12 rounded-xl border-2 transition-all duration-200 hover:scale-110 flex items-center justify-center text-2xl ${currentSelection === option.value
-                            ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2 bg-blue-100'
-                            : 'border-slate-200 hover:border-slate-400 bg-white'
-                            }`}
-                        title={option.name}
-                    >
-                        {option.icon}
-                    </button>
-                ))}
-            </div>
-        </div>
+        <ToggleTiles label={label} options={options} current={currentSelection} onPick={onSelectionChange} />
     );
 
     return (

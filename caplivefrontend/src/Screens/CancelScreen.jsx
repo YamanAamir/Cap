@@ -3,8 +3,8 @@ import { XCircle, ShoppingCart, RefreshCw } from "lucide-react";
 
 const CancelScreen = ({ handleResetModal, onClose }) => {
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center px-6 py-12 bg-white">
-      <div className="max-w-lg w-full text-center">
+    <div className="min-h-screen flex flex-col justify-center items-center px-6 py-12 bg-[#f7f7f7]">
+      <div className="max-w-lg w-full text-center bg-white rounded-[28px] border border-[#aeaeae] shadow-[0_4px_40px_rgba(0,0,0,0.10)] p-8">
         {/* Cancel Icon */}
         <div className="flex justify-center mb-6">
           <div className="p-4 bg-red-50 rounded-full">
@@ -30,7 +30,7 @@ const CancelScreen = ({ handleResetModal, onClose }) => {
               window.location.href = "https://studentlife.dk";
               onClose?.();
             }}
-            className="flex items-center justify-center px-8 py-3.5 bg-white border border-gray-200 rounded-xl text-gray-700 font-semibold hover:bg-gray-50 transition duration-200"
+            className="flex items-center justify-center px-8 py-3.5 bg-gradient-to-b from-[#198387] to-[#053638] border border-[#aeaeae] rounded-[18px] text-white font-bold hover:brightness-110 transition duration-200"
           >
             <ShoppingCart className="w-5 h-5 mr-2" />
             Tilbage til butikken

@@ -71,9 +71,9 @@ const SmsSignupScreen = () => {
 
   if (result) {
     return (
-      <div className="min-h-screen bg-[#f8f9fa] flex items-center justify-center p-6 font-sans">
-        <div className="max-w-md w-full bg-white rounded shadow-sm border border-slate-200 p-8 text-center animate-in zoom-in-95 duration-500">
-          <div className="w-16 h-16 bg-[#f0f8f1] rounded flex items-center justify-center mx-auto mb-6 border border-green-100">
+      <div className="min-h-screen bg-[#f7f7f7] flex items-center justify-center p-6 font-sans">
+        <div className="max-w-md w-full bg-white rounded-[28px] shadow-[0_4px_40px_rgba(0,0,0,0.10)] border border-[#aeaeae] p-8 text-center animate-in zoom-in-95 duration-500">
+          <div className="w-16 h-16 bg-[#f0f8f1] rounded-[18px] flex items-center justify-center mx-auto mb-6 border border-green-100">
             <CheckCircle2 className="h-8 w-8 text-[#2d6a4f]" />
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">Tillykke!</h1>
@@ -89,7 +89,7 @@ const SmsSignupScreen = () => {
               </p>
               <p className="text-sm text-slate-600 mb-4">Dit telefonnummer er nu din rabatkode!</p>
               <div className="bg-white px-6 py-4 rounded border border-slate-200 inline-block shadow-sm">
-                <p className="text-3xl font-black text-[#1e3a8a] tracking-widest">{result.discountCode.code}</p>
+                <p className="text-3xl font-black text-[#073f41] tracking-widest">{result.discountCode.code}</p>
               </div>
               <p className="text-xs font-bold text-slate-400 mt-4 uppercase tracking-wider">
                 GYLDIG TIL {new Date(result.discountCode.expiresAt).toLocaleDateString('da-DK')}
@@ -98,7 +98,7 @@ const SmsSignupScreen = () => {
           )}
           <a
             href="https://studentlife.dk"
-            className="mt-8 flex items-center justify-center gap-2 w-full py-4 bg-[#1e3a8a] text-white font-bold rounded shadow-sm hover:bg-blue-800 transition-colors"
+            className="mt-8 flex items-center justify-center gap-2 w-full py-4 bg-gradient-to-b from-[#198387] to-[#053638] border border-[#aeaeae] text-white font-bold rounded shadow-sm hover:brightness-110 transition-colors"
           >
             DESIGN DIN STUDENTERHUE nu <ArrowRight className="h-4 w-4" />
           </a>
@@ -109,7 +109,7 @@ const SmsSignupScreen = () => {
 
   if (loadingCampaign) {
     return (
-      <div className="min-h-screen bg-[#f8f9fa] flex items-center justify-center p-6 font-sans">
+      <div className="min-h-screen bg-[#f7f7f7] flex items-center justify-center p-6 font-sans">
         <Loader2 className="h-8 w-8 text-blue-600 animate-spin" />
       </div>
     );
@@ -117,9 +117,9 @@ const SmsSignupScreen = () => {
 
   if (campaignError || !campaign) {
     return (
-      <div className="min-h-screen bg-[#f8f9fa] flex items-center justify-center p-6 font-sans">
-        <div className="max-w-md w-full bg-white rounded shadow-sm border border-slate-200 p-8 text-center">
-          <div className="w-16 h-16 bg-red-50 rounded flex items-center justify-center mx-auto mb-6 border border-red-100">
+      <div className="min-h-screen bg-[#f7f7f7] flex items-center justify-center p-6 font-sans">
+        <div className="max-w-md w-full bg-white rounded-[28px] shadow-[0_4px_40px_rgba(0,0,0,0.10)] border border-[#aeaeae] p-8 text-center">
+          <div className="w-16 h-16 bg-red-50 rounded-[18px] flex items-center justify-center mx-auto mb-6 border border-red-100">
             <ShieldCheck className="h-8 w-8 text-red-500" />
           </div>
           <h1 className="text-xl font-black text-slate-900 tracking-tight">Campaign Not Found</h1>
@@ -128,7 +128,7 @@ const SmsSignupScreen = () => {
           </p>
           <a
             href="https://studentlife.dk"
-            className="mt-8 flex items-center justify-center gap-2 w-full py-4 bg-[#1e3a8a] text-white font-bold rounded shadow-sm hover:bg-blue-800 transition-colors"
+            className="mt-8 flex items-center justify-center gap-2 w-full py-4 bg-gradient-to-b from-[#198387] to-[#053638] border border-[#aeaeae] text-white font-bold rounded shadow-sm hover:brightness-110 transition-colors"
           >
             DESIGN DIN STUDENTERHUE NU <ArrowRight className="h-4 w-4" />
           </a>
@@ -138,8 +138,8 @@ const SmsSignupScreen = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fa] flex items-center justify-center p-6 font-sans">
-      <div className="max-w-md w-full bg-white rounded shadow-sm border border-slate-200 overflow-hidden animate-in fade-in duration-500">
+    <div className="min-h-screen bg-[#f7f7f7] flex items-center justify-center p-6 font-sans">
+      <div className="max-w-md w-full bg-white rounded-[28px] shadow-[0_4px_40px_rgba(0,0,0,0.10)] border border-[#aeaeae] overflow-hidden animate-in fade-in duration-500">
         
         {/* Header */}
         <div className="p-8 border-b border-slate-100 text-center bg-[#fafafa]">
@@ -163,7 +163,7 @@ const SmsSignupScreen = () => {
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full px-4 py-3 rounded border border-slate-200 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm font-bold text-slate-800 transition-shadow bg-[#fafafa] focus:bg-white"
+              className="w-full px-4 py-3 rounded-[16px] border border-[#aeaeae] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm font-bold text-slate-800 transition-shadow bg-[#fafafa] focus:bg-white"
               placeholder="Dit fulde navn"
               disabled={loading}
             />
@@ -176,7 +176,7 @@ const SmsSignupScreen = () => {
               type="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full px-4 py-3 rounded border border-slate-200 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm font-bold text-slate-800 transition-shadow bg-[#fafafa] focus:bg-white"
+              className="w-full px-4 py-3 rounded-[16px] border border-[#aeaeae] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm font-bold text-slate-800 transition-shadow bg-[#fafafa] focus:bg-white"
               placeholder="din@email.dk"
               disabled={loading}
             />
@@ -189,7 +189,7 @@ const SmsSignupScreen = () => {
               type="text"
               value={form.school}
               onChange={(e) => setForm({ ...form, school: e.target.value })}
-              className="w-full px-4 py-3 rounded border border-slate-200 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm font-bold text-slate-800 transition-shadow bg-[#fafafa] focus:bg-white"
+              className="w-full px-4 py-3 rounded-[16px] border border-[#aeaeae] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm font-bold text-slate-800 transition-shadow bg-[#fafafa] focus:bg-white"
               placeholder="F.eks. H.C. Ørsted Gymnasiet"
               disabled={loading}
             />
@@ -206,7 +206,7 @@ const SmsSignupScreen = () => {
                   maxLength={4}
                   value={form.countryCode}
                   onChange={(e) => setForm({ ...form, countryCode: e.target.value.replace(/[^0-9]/g, '').slice(0, 4) })}
-                  className="w-full pl-7 pr-3 py-3 rounded border border-slate-200 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm font-bold text-slate-800 transition-shadow bg-[#fafafa] focus:bg-white"
+                  className="w-full pl-7 pr-3 py-3 rounded-[16px] border border-[#aeaeae] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm font-bold text-slate-800 transition-shadow bg-[#fafafa] focus:bg-white"
                   placeholder="45"
                   disabled={loading}
                 />
@@ -218,7 +218,7 @@ const SmsSignupScreen = () => {
                   maxLength={8}
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/[^0-9]/g, '').slice(0, 8) })}
-                  className="w-full px-4 py-3 rounded border border-slate-200 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm font-bold text-slate-800 transition-shadow bg-[#fafafa] focus:bg-white"
+                  className="w-full px-4 py-3 rounded-[16px] border border-[#aeaeae] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm font-bold text-slate-800 transition-shadow bg-[#fafafa] focus:bg-white"
                   placeholder="8 cifre (f.eks. 12345678)"
                   disabled={loading}
                 />

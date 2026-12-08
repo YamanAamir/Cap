@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { getTilbehorForTier, hueæskeToTier, syncTilbehorToIframes } from '../utils/tilbehorDefaults';
 import { sendToActiveIframe } from '../utils/iframeMessenger';
 
+import { ToggleTiles } from "./ui";
 const SearchableFlagSelect = ({ selectedFlag, programFlags, onSelectFlag, placeholder = "Vælg flag...", isPremium = false, isFree = false }) => {
     const showAsFree = isFree || isPremium;
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const dropdownRef = useRef(null);
+    const menuRef = useRef(null);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -15,8 +17,29 @@ const SearchableFlagSelect = ({ selectedFlag, programFlags, onSelectFlag, placeh
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        document.addEventListener('touchstart', handleClickOutside, { passive: true });
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('touchstart', handleClickOutside);
+        };
     }, []);
+
+    useEffect(() => {
+        if (!isOpen || !menuRef.current) return;
+        const raf = requestAnimationFrame(() => {
+            const menu = menuRef.current;
+            if (!menu) return;
+            const container = menu.closest('[data-config-scroll="true"]');
+            if (!container) return;
+            const menuRect = menu.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+            const overflowBottom = menuRect.bottom - containerRect.bottom + 16;
+            if (overflowBottom > 0) {
+                container.scrollBy({ top: overflowBottom, behavior: 'smooth' });
+            }
+        });
+        return () => cancelAnimationFrame(raf);
+    }, [isOpen]);
 
     const filteredFlags = programFlags.filter(flag =>
         flag.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -41,14 +64,16 @@ const SearchableFlagSelect = ({ selectedFlag, programFlags, onSelectFlag, placeh
             </button>
 
             {isOpen && (
-                <div className="absolute z-50 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 space-y-2 animate-in fade-in zoom-in-95 duration-150">
+                <div
+                    ref={menuRef}
+                    className="absolute top-full z-50 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 space-y-2 animate-in fade-in zoom-in-95 duration-150"
+                >
                     <div className="relative">
                         <input
                             type="text"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             placeholder="Søg efter flag..."
-                            autoFocus
                             className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-sm text-slate-700 bg-slate-50 placeholder-slate-400 outline-none"
                         />
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
@@ -63,7 +88,10 @@ const SearchableFlagSelect = ({ selectedFlag, programFlags, onSelectFlag, placeh
                         )}
                     </div>
 
-                    <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 rounded-xl">
+                    <div
+                        className="max-h-56 overflow-y-auto overscroll-contain divide-y divide-slate-100 rounded-xl"
+                        style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
+                    >
                         <button
                             type="button"
                             onClick={() => {
@@ -111,26 +139,7 @@ const SearchableFlagSelect = ({ selectedFlag, programFlags, onSelectFlag, placeh
 };
 
 const AccessorySelector = ({ label, currentSelection, onSelectionChange, accessoryOptions }) => (
-    <div className="space-y-4">
-        <div>
-            <label className="text-sm font-semibold text-slate-700">{label}</label>
-        </div>
-        <div className="flex space-x-3">
-            {accessoryOptions.map((option) => (
-                <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => onSelectionChange(option.value)}
-                    className={`w-12 h-12 rounded-xl border-2 transition-all duration-200 hover:scale-110 ${currentSelection === option.value
-                        ? 'border-slate-800 ring-2 ring-slate-800 ring-offset-2'
-                        : 'border-slate-200 hover:border-slate-400'
-                        }`}
-                >
-                    {option.icon}
-                </button>
-            ))}
-        </div>
-    </div>
+    <ToggleTiles label={label} options={accessoryOptions} current={currentSelection} onPick={onSelectionChange} />
 );
 
 const Accessories = ({ selectedOptions = {}, onOptionChange, errors, setErrors, pakke, programFlags = [], visibilityConfig = {} }) => {

@@ -69,13 +69,13 @@ const SuccessScreen = ({ onContinueConfiguring, handleResetModal, onClose }) => 
 
   if (error) {
     return (
-      <div className="min-h-screen flex flex-col justify-center items-center px-6 py-12 bg-white">
-        <div className="max-w-lg w-full text-center">
+      <div className="min-h-screen flex flex-col justify-center items-center px-6 py-12 bg-[#f7f7f7]">
+        <div className="max-w-lg w-full text-center bg-white rounded-[28px] border border-[#aeaeae] shadow-[0_4px_40px_rgba(0,0,0,0.10)] p-8">
           <p className="text-red-500 font-semibold text-lg mb-4">Der opstod en fejl</p>
           <p className="text-gray-600 mb-6 text-sm">{error}</p>
           <button
             onClick={() => window.location.href = "https://studentlife.dk"}
-            className="w-full py-3 bg-gray-950 text-white rounded-xl font-medium hover:bg-gray-800 transition duration-200"
+            className="w-full py-3 bg-gradient-to-b from-[#198387] to-[#053638] hover:brightness-110 text-white rounded-[18px] border border-[#aeaeae] font-bold transition duration-200"
           >
             Tilbage til butikken
           </button>
@@ -86,16 +86,16 @@ const SuccessScreen = ({ onContinueConfiguring, handleResetModal, onClose }) => 
 
   if (!session) {
     return (
-      <div className="min-h-screen flex flex-col justify-center items-center bg-white">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-600"></div>
+      <div className="min-h-screen flex flex-col justify-center items-center bg-[#f7f7f7]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#16777b]"></div>
         <p className="text-gray-500 text-sm mt-4 font-medium">Henter dine ordredetaljer...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center px-6 py-12 bg-white">
-      <div className="max-w-xl w-full text-center">
+    <div className="min-h-screen flex flex-col justify-center items-center px-6 py-12 bg-[#f7f7f7]">
+      <div className="max-w-xl w-full text-center bg-white rounded-[28px] border border-[#aeaeae] shadow-[0_4px_40px_rgba(0,0,0,0.10)] p-8">
 
         {/* Success Icon */}
         <div className="flex justify-center mb-4">
@@ -149,7 +149,7 @@ const SuccessScreen = ({ onContinueConfiguring, handleResetModal, onClose }) => 
               window.location.href = "https://studentlife.dk";
               onClose?.();
             }}
-            className="flex items-center justify-center px-8 py-3.5 bg-gray-900 hover:bg-gray-800 text-white rounded-xl font-semibold transition duration-200"
+            className="flex items-center justify-center px-8 py-3.5 bg-gradient-to-b from-[#198387] to-[#053638] hover:brightness-110 text-white rounded-[18px] border border-[#aeaeae] font-bold transition duration-200"
           >
             <ShoppingCart className="w-5 h-5 mr-2" />
             Fortsæt med at handle
