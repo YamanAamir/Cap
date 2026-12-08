@@ -756,6 +756,14 @@ const ForExtraCover = ({ programNew, current, forOptionChange, selectedOptions, 
         const currentBaseName = getBaseName(selectedType);
         setSelectedEmblem(emblem);
 
+        const targetColors = emblem.name === 'Guld' ? guldcolors : sulvcolors;
+        if (targetColors.length > 0) {
+            const matchedColor =
+                targetColors.find(c => c.name === selectedRosetteColor?.name || c.value === selectedRosetteColor?.value) ||
+                targetColors[0];
+            setSelectedRosetteColor(matchedColor);
+        }
+
         const newOptions = (allTypeOptions[selectedPrestige]?.[emblem.name] || []).filter(opt => isVisible(`Type_${opt.name}`));
         if (newOptions.length > 0) {
             const matchingOption = newOptions.find(option =>

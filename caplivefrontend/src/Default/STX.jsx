@@ -2,7 +2,7 @@ const STX = {
   KOKARDE: {
     Emblem: { name: 'Guld', value: 'Guld', color: '#FCD34D' },
     Kokarde: "Signature",
-    "Roset farve": { name: 'Bordeaux', value: '#7F1D1D', img: '/studentlife/src/assets/rosent/red%20silv.webp' },
+    "Roset farve": { name: 'Bordeaux', value: '#7F1D1D', img: '/studentlife/src/assets/rosent/red%20gold.webp' },
     Type: "STX Guld"
   },
   UDDANNELSESBÅND: {

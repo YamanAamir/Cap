@@ -198,11 +198,11 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig 
             case 'htx':
                 return { name: 'Navy blå', value: '#7F1D1D', img: blackGold };
             case 'stx':
-                return { name: 'Bordeaux', value: '#7F1D1D', img: redSilve };
+                return { name: 'Bordeaux', value: '#7F1D1D', img: redGold };
             case 'hf':
                 return { name: 'Light blå', value: '#7F1D1D', img: lightbluegold };
             case 'eux':
-                return { name: 'Rød', value: 'EudRed', img: laalsilver };
+                return { name: 'Rød', value: 'EudRed', img: laalgold };
             case 'eud':
                 return { name: 'Purple', value: '#DC26266', img: purplegold };
             case 'sosuassistent':
@@ -338,7 +338,7 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig 
                 { name: 'Sort', value: '#1E3A8A', img: kaalagold },
                 ];
             case 'stx':
-                return [{ name: 'Bordeaux', value: '#7F1D1D', img: redSilve },
+                return [{ name: 'Bordeaux', value: '#7F1D1D', img: redGold },
                 { name: 'Rød', value: '#DC2626', img: laalgold },
                 { name: 'Sort', value: '#1E3A8A', img: kaalagold },
                 ];
@@ -405,7 +405,7 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig 
                     { name: 'Rød', value: '#DC2626', img: laalgold },
                 ];
             default:
-                return [{ name: 'Rød', value: '#DC2626', img: laalgold }];
+                return [{ name: 'Rød', value: '#DC2626', img: laalsilver }];
         }
     };
 
@@ -491,7 +491,7 @@ const Bows = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig 
                     { name: 'Rød', value: '#DC2626', img: laalsilver },
                 ];
             default:
-                return [{ name: 'Rød', value: '#DC2626', img: laalgold }];
+                return [{ name: 'Rød', value: '#DC2626', img: laalsilver }];
 
         }
     };
@@ -1223,6 +1223,16 @@ const getSilverEmblem = () => {
         const currentBaseName = getBaseName(selectedType);
         setSelectedEmblem(emblem);
         changeCurrentEmblem(emblem);
+
+        const targetColors = (emblem.name === 'Guld' ? guldcolors : sulvcolors).filter(
+            c => isVisible(c.value) && isVisible(c.name)
+        );
+        if (targetColors.length > 0) {
+            const matchedColor =
+                targetColors.find(c => c.name === selectedColor?.name || c.value === selectedColor?.value) ||
+                targetColors[0];
+            setSelectedColor(matchedColor);
+        }
 
         const newOptions = allTypeOptions[selectedPrestige]?.[emblem.name] || [];
         if (newOptions.length > 0) {
