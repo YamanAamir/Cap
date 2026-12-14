@@ -24,7 +24,7 @@ import Size from "../Components/Size";
 import Bows from "../Components/Bows";
 import QuoteModal from "../Components/Modal";
 import { useParams, useSearchParams } from "react-router-dom";
-import { GraduationCap, ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
+import { ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
 import { pushEvent } from "../lib/tracking";
 
 import HHX from "../Default/HHX";
@@ -1312,16 +1312,8 @@ const StudentDashboard = () => {
             {/* Preview section - Responsive height for iPhone & Android viewports */}
             <div className="relative h-[clamp(210px,35dvh,300px)] flex-shrink-0">
               <div className="bg-[#f7f7f7] h-full">
-                <div className="absolute top-0 left-0 right-0 z-40 h-12 flex items-center justify-between px-4 bg-white border-b border-black/5 pointer-events-none">
-                  <div className="flex items-center gap-2 pointer-events-auto min-w-0">
-                    <GraduationCap className="w-5 h-5 text-[#073f41] flex-shrink-0" />
-                    <div className="min-w-0">
-                      <h4 className="font-bold text-[#0a172c] text-[13px] leading-tight">Valgt hue</h4>
-                      <p className="text-[10px] font-bold text-[#647080] uppercase tracking-tight truncate">{program}</p>
-                    </div>
-                  </div>
-
-                  <div className="pointer-events-auto absolute left-1/2 -translate-x-1/2">
+                <div className="absolute top-0 left-0 right-0 z-40 h-12 flex items-center justify-center px-4 bg-white border-b border-black/5 pointer-events-none">
+                  <div className="pointer-events-auto">
                     <LogoMark height={28} />
                   </div>
                 </div>
