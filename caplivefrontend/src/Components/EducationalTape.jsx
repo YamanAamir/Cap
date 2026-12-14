@@ -45,10 +45,10 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
         return 'BOMULD'; // Default material
     };
     const getDefaultChinStrapColor = () => {
-        return 'Mat'; // Default chin strap
+        return 'Shiny'; // Default chin strap
     };
     const getDefaultButtonMaterialColor = () => {
-        return 'Mat hagerem'; // Default button material
+        return 'Blank hagerem'; // Default button material
     };
     const getDefaultEmbroideryColor = () => {
         // Original program-specific color logic (uncomment to revert):

@@ -8,7 +8,7 @@ const HF = {
   UDDANNELSESBÅND: {
     "Broderi farve": "HF",
     "Broderi foran": "",
-    Hagerem: "Mat",
+    Hagerem: "Shiny",
 
     Huebånd: "HF",
     "Knap farve": "Guld",
@@ -34,7 +34,7 @@ const HF = {
     "Skyggegravering Line 1": "",
     "Skyggegravering Line 2": "",
     "Skyggegravering Line 3": "",
-    Type: "Mat"
+    Type: "Shiny"
   },
   FOER: {
     Farve: "Hvid",

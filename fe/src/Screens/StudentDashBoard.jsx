@@ -718,9 +718,15 @@ const StudentDashboard = () => {
         send(`topEmbroidery:${selectedOptions.BRODERI?.["Top broderi"] || "Ingen"}`);
 
         // ===== SKYGGE =====
-        if (packageName === 'basichue') {
-          send("Skygge:Blank");
-        }
+        const skyggeType = (selectedOptions.SKYGGE?.Type || "Shiny").toLowerCase();
+        const skyggeMap = {
+          mat: "Skygge:Shiny",
+          shiny: "Skygge:Blank",
+          blank: "Skygge:Blank",
+          glimmer: "Skygge:Shimmer",
+          shimmer: "Skygge:Glimmer",
+        };
+        send(skyggeMap[skyggeType] || "Skygge:Blank");
 
         // ===== UDDANNELSESBÅND (EducationalTape) =====
         const hb =
@@ -763,10 +769,11 @@ const StudentDashboard = () => {
         );
 
         const hagerem = (
-          selectedOptions.UDDANNELSESBÅND?.Hagerem || "mat"
+          selectedOptions.UDDANNELSESBÅND?.Hagerem || "shiny"
         ).toLowerCase();
         const hageremMap = {
           mat: "hagerem:mat",
+          shiny: "hagerem:blank",
           blank: "hagerem:blank",
           "sort med sorteknuder": "hagerem:sort med sorteknuder",
           "guld hagerem med guld knuder":
@@ -781,7 +788,7 @@ const StudentDashboard = () => {
           "sort hagerem med sølv knuder":
             "hagerem:sølv hagerem med sort knuder",
         };
-        send(hageremMap[hagerem] || "hagerem:mat");
+        send(hageremMap[hagerem] || "hagerem:blank");
 
         const brod = (
           selectedOptions.UDDANNELSESBÅND?.["Broderi farve"] || "guld"
@@ -1033,10 +1040,38 @@ const StudentDashboard = () => {
             })}
           </nav>
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"><LogoMark height={44} /></div>
-          <div className="flex items-center gap-3 text-[#0a172c]">
-            <span className="hidden md:inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#e6f3f3] border border-[#99cdcf] text-[#073f41] text-[13px] font-bold uppercase tracking-wide whitespace-nowrap">
-              {program ? program : "Aalborg City ..."}
-            </span>
+          <div className="flex items-center gap-3.5 max-w-[calc(50%-80px)]">
+            {matchingInstallmentPlan && (
+              <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e6f3f3] border border-[#99cdcf] text-[11px] whitespace-nowrap">
+                <span className="font-bold text-[#073f41] flex items-center gap-1">
+                  <span>⚡</span> Betal i 3 rater
+                </span>
+                <span className="text-[#99cdcf]">·</span>
+                <span className="font-semibold text-[#16777b]">
+                  I dag: {matchingInstallmentPlan.downPaymentAmount} kr.
+                </span>
+              </div>
+            )}
+            <div className="text-right leading-tight shrink-0">
+              <div className="text-[17px] font-bold text-[#0a172c] flex items-baseline justify-end gap-1.5 whitespace-nowrap">
+                <span>{calculateTotalPrice().toFixed(2)} DKK</span>
+                {packageName === 'premium' && <span className="text-xs font-semibold text-[#16777b]">(Inklusive)</span>}
+              </div>
+              <div className="text-[11px] font-medium text-[#647080] whitespace-nowrap">
+                +{getDeliveryFee().toFixed(2)} DKK
+              </div>
+            </div>
+            <button
+              onClick={collectSelectedOptions}
+              disabled={!sizeFlag}
+              className={`shrink-0 px-5 py-2.5 rounded-[14px] border text-xs font-bold uppercase tracking-wide whitespace-nowrap transition-all
+                ${sizeFlag
+                  ? "bg-gradient-to-b from-[#198387] to-[#053638] border-[#aeaeae] text-white shadow-[0_3px_14px_rgba(0,0,0,0.14)] hover:brightness-110"
+                  : "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed"
+                }`}
+            >
+              Godkend og Betal
+            </button>
           </div>
         </header>
 
@@ -1178,42 +1213,6 @@ const StudentDashboard = () => {
           {/* Preview Panel */}
           <div className="flex-1 relative bg-[#f7f7f7] rounded-[28px] overflow-hidden min-w-0">
             {/* Iframe Preview Area */}
-            {/* Floating price + checkout card (Desktop) */}
-            <div className="absolute top-5 right-6 z-40 w-fit max-w-[calc(100%-3rem)]">
-              {matchingInstallmentPlan && (
-                <div className="mb-2 px-4 py-2 bg-white border border-[#aeaeae] rounded-2xl flex items-center justify-between gap-4 text-xs shadow-sm">
-                  <span className="font-bold text-[#073f41] flex items-center gap-1.5 whitespace-nowrap">
-                    <span className="text-sm">⚡</span> Betal i 3 rater
-                  </span>
-                  <span className="text-sm font-semibold text-[#16777b] whitespace-nowrap">
-                    I dag: {matchingInstallmentPlan.downPaymentAmount} kr.
-                  </span>
-                </div>
-              )}
-              <div className="bg-white border border-[#aeaeae] rounded-[26px] py-2.5 pl-6 pr-2.5 flex items-center justify-between gap-5 shadow-[0_4px_40px_rgba(0,0,0,0.08)]">
-                <div className="text-right shrink-0">
-                  <div className="text-xl font-bold text-[#0a172c] flex items-baseline justify-end gap-1.5 whitespace-nowrap">
-                    <span>{calculateTotalPrice().toFixed(2)} DKK</span>
-                    {packageName === 'premium' && <span className="text-sm font-semibold text-[#16777b]">(Inklusive)</span>}
-                  </div>
-                  <div className="text-sm text-[#647080] whitespace-nowrap">
-                    +{getDeliveryFee().toFixed(2)} DKK
-                  </div>
-                </div>
-                <button
-                  onClick={collectSelectedOptions}
-                  disabled={!sizeFlag}
-                  className={`shrink-0 px-6 py-4 rounded-[18px] border text-sm font-bold uppercase tracking-wide whitespace-nowrap transition-all
-                    ${sizeFlag
-                      ? "bg-gradient-to-b from-[#198387] to-[#053638] border-[#aeaeae] text-white shadow-[0_4px_20px_rgba(0,0,0,0.14)] hover:brightness-110"
-                      : "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed"
-                    }`}
-                >
-                  Godkend og Betal
-                </button>
-              </div>
-            </div>
-
             <div className="absolute inset-0 w-full h-full overflow-hidden">
               <iframe
                 id="preview-iframe"

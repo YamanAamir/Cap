@@ -8,7 +8,7 @@ const HHX = {
       UDDANNELSESBÅND: {
         "Broderi farve": "HHX",
         "Broderi foran": "",
-        Hagerem: "Mat",
+        Hagerem: "Shiny",
        
         Huebånd: "HHX",
         "Knap farve": "Guld",
@@ -34,7 +34,7 @@ const HHX = {
         "Skyggegravering Line 1": "",
         "Skyggegravering Line 2": "",
         "Skyggegravering Line 3": "",
-        Type: "Mat"
+        Type: "Shiny"
       },
       FOER: {
         Farve: "Hvid",

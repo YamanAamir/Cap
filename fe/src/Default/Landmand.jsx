@@ -9,7 +9,7 @@ const Landmand = {
   UDDANNELSESBÅND: {
     "Broderi farve": "Guld",
     "Broderi foran": "",
-    Hagerem: "Mat",
+    Hagerem: "Shiny",
 
     Huebånd: "Grøn",
     "Knap farve": "Guld",
@@ -34,7 +34,7 @@ const Landmand = {
     "Skyggegravering Line 1": "",
     "Skyggegravering Line 2": "",
     "Skyggegravering Line 3": "",
-    Type: "Blank"
+    Type: "Shiny"
   },
   FOER: {
     Farve: "Hvid",

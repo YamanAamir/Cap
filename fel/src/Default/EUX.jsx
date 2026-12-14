@@ -8,7 +8,7 @@ const EUX = {
   UDDANNELSESBÅND: {
     "Broderi farve": "EUX",
     "Broderi foran": "",
-    Hagerem: "Mat",
+    Hagerem: "Shiny",
 
     Huebånd: "EUX",
     "Knap farve": "Guld",
@@ -34,7 +34,7 @@ const EUX = {
     "Skyggegravering Line 1": "",
     "Skyggegravering Line 2": "",
     "Skyggegravering Line 3": "",
-    Type: "Blank"
+    Type: "Shiny"
   },
   FOER: {
     Farve: "Hvid",

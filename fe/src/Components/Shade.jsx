@@ -7,7 +7,7 @@ import { SwatchDropdownRow, PillGrid } from "./ui";
 
 const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig = {}, pakke }) => {
     const isVisible = (key) => visibilityConfig?.['SKYGGE_' + key] !== false;
-    const getDefaultShadeType = () => pakke === 'basichue' ? 'Shiny' : 'Mat';
+    const getDefaultShadeType = () => 'Shiny';
     const getDefaultMaterialType = () => 'Uden kant';
     const getDefaultShadowTapeColor = () => 'INGEN';
     const cameraTriggers = useRef({});

@@ -8,7 +8,7 @@ const PAU = {
   UDDANNELSESBÅND: {
     "Broderi farve": "Guld",
     "Broderi foran": "",
-    Hagerem: "Mat",
+    Hagerem: "Shiny",
    
     Huebånd: "PAU",
     "Knap farve": "Guld",
@@ -34,7 +34,7 @@ const PAU = {
     "Skyggegravering Line 1": "",
     "Skyggegravering Line 2": "",
     "Skyggegravering Line 3": "",
-    Type: "Blank"
+    Type: "Shiny"
   },
   FOER: {
     Farve: "Hvid",

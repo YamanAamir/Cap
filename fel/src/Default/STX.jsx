@@ -8,7 +8,7 @@ const STX = {
   UDDANNELSESBÅND: {
     "Broderi farve": "STX",
     "Broderi foran": "",
-    Hagerem: "Mat",
+    Hagerem: "Shiny",
    
     Huebånd: "STX",
     "Knap farve": "Guld",
@@ -35,7 +35,7 @@ const STX = {
     "Skyggegravering Line 1": "",
     "Skyggegravering Line 2": "",
     "Skyggegravering Line 3": "",
-    Type: "Blank"
+    Type: "Shiny"
   },
   FOER: {
     Farve: "Hvid",

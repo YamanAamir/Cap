@@ -8,7 +8,7 @@ const Kosmetolog = {
   UDDANNELSESBÅND: {
     "Broderi farve": "Guld",
     "Broderi foran": "",
-    Hagerem: "Mat",
+    Hagerem: "Shiny",
    
     Huebånd: "Kosmetolog",
     "Knap farve": "Guld",
@@ -34,7 +34,7 @@ const Kosmetolog = {
     "Skyggegravering Line 1": "",
     "Skyggegravering Line 2": "",
     "Skyggegravering Line 3": "",
-    Type: "Mat"
+    Type: "Shiny"
   },
   FOER: {
     Farve: "Hvid",
