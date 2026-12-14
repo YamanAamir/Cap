@@ -44,7 +44,9 @@ import ernæringsassistent from "../Default/ernæringsassistent";
 import { getTilbehorForTier, syncTilbehorToIframes } from "../utils/tilbehorDefaults";
 import { sendToActiveIframe, getActiveIframeId, isDesktopDevice } from "../utils/iframeMessenger";
 import { useProgressTracking } from "../hooks/useProgressTracking";
-import { pushEvent } from "../lib/tracking";
+import {
+  pushEvent,
+} from "../lib/tracking";
 
 // The logo PNG has a lot of transparent padding (ink sits low in the image).
 // Crop to the ink box so the mark is perfectly centred wherever it is used.
@@ -179,7 +181,8 @@ const StudentDashboard = () => {
   const rawProgram = searchParams.get("program");
   const program = programFixMap[rawProgram] ?? rawProgram;
 
-  const rawPackageName = searchParams.get("package") || "standard";
+  const explicitPackage = searchParams.get("package") || searchParams.get("pakke");
+  const rawPackageName = explicitPackage || "standard";
   const packageName = rawPackageName;
 
   const [isConfigOpen, setIsConfigOpen] = useState(true);
@@ -1719,6 +1722,7 @@ const StudentDashboard = () => {
         selectedOptions={selectedOptions}
         price={calculateTotalPrice().toFixed(2)}
         packageName={packageName}
+        isPackageExplicit={Boolean(explicitPackage)}
         program={program} visibilityConfig={visibilityConfig} pakke={packageName}
         installmentPlan={matchingInstallmentPlan}
       />

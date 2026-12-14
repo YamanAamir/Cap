@@ -2,7 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { X, Printer, Download, Mail, CheckCircle, Package, Star, User, CreditCard, ArrowLeft, ArrowRight, Loader2, ShoppingCart, Settings, Tag } from 'lucide-react';
 import { loadStripe } from "@stripe/stripe-js";
 import { useRef } from 'react';
-import { pushEvent, identifyVisitor, getOrCreateVisitorId } from '../lib/tracking';
+import {
+  getOrCreateDesignId,
+  getOrCreateVisitorId,
+  identifyVisitor,
+  normalizeCapPackage,
+  normalizeDesignMarket,
+  normalizeEducationType,
+  pushEvent,
+} from '../lib/tracking';
 import { captureCapViews } from '../utils/capCapture';
 import { validateDiscountCode, getDiscountSettings } from '../services/marketing.api';
 
@@ -14,7 +22,7 @@ const stripePromise = loadStripe("pk_live_51S0HgIFDBW3pcErGOmI6vsVCXStMih46KJXjr
 
 import { getBaseUrl } from '../services/marketing.api';
 
-const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfiguring, packageName, program, installmentPlan }) => {
+const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfiguring, packageName, isPackageExplicit, program, installmentPlan }) => {
   const [currentStep, setCurrentStep] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
@@ -559,8 +567,14 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
       pushEvent('checkout_started', {
         value: orderData.totalPrice || orderData.totalAmount || finalPrice || 0,
         currency: 'DKK',
-        package: orderData.packageName || packageName,
         program: program,
+        design_id: getOrCreateDesignId(),
+        market: normalizeDesignMarket(customerDetails.country || 'Denmark'),
+        ...(program ? { education_type: normalizeEducationType(program) } : {}),
+        ...(isPackageExplicit ? {
+          package: orderData.packageName || packageName,
+          cap_package: normalizeCapPackage(packageName),
+        } : {}),
         name: customerName,
         firstName: customerDetails.firstName,
         lastName: customerDetails.lastName,
@@ -589,7 +603,7 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
         school: customerDetails.Skolenavn,
         schoolName: customerDetails.Skolenavn,
         educationType: program,
-        package: packageName,
+        ...(isPackageExplicit ? { package: packageName } : {}),
         address: customerDetails.address,
         city: customerDetails.city,
         postalCode: customerDetails.postalCode,
