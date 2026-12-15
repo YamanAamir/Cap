@@ -11,6 +11,17 @@
       function gtag() {
         window.dataLayer.push(arguments);
       }
+      const denied = { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
+      gtag('consent', 'default', denied);
+      window.studentlifeConsent = denied;
+      try {
+        const saved = JSON.parse(localStorage.getItem('studentlife_consent_v1'));
+        if (saved) {
+          const validated = Object.fromEntries(Object.keys(denied).map(key => [key, saved[key] === 'granted' ? 'granted' : 'denied']));
+          window.studentlifeConsent = validated;
+          gtag('consent', 'update', validated);
+        }
+      } catch { /* consent stays denied */ }
       gtag('js', new Date());
       gtag('config', 'G-0B3RT38RHL');
       gtag('config', 'AW-17628719426');
@@ -24,11 +35,6 @@
   <body>
     <noscript>
       <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TZSBLGC9" height="0" width="0" style="display:none;visibility:hidden"></iframe>
-    </noscript>
-    <!-- Meta Pixel Code noscript fallback -->
-    <noscript>
-      <img height="1" width="1" style="display:none"
-        src="https://www.facebook.com/tr?id=1453781165823059&ev=PageView&noscript=1"/>
     </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

@@ -3,6 +3,8 @@ import { X, Printer, Download, Mail, CheckCircle, Package, Star, User, CreditCar
 import { loadStripe } from "@stripe/stripe-js";
 import { useRef } from 'react';
 import { pushEvent, identifyVisitor, getOrCreateVisitorId } from '../lib/tracking';
+import { getDesignContext } from '../lib/designContext';
+import { getConsent } from '../lib/consent';
 import { captureCapViews } from '../utils/capCapture';
 import { validateDiscountCode, getDiscountSettings } from '../services/marketing.api';
 
@@ -16,6 +18,14 @@ import { getBaseUrl } from '../services/marketing.api';
 
 const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfiguring, packageName, program, installmentPlan }) => {
   const [currentStep, setCurrentStep] = useState(0);
+  const checkoutOpenRef = useRef(false);
+  useEffect(() => {
+    if (isOpen && !checkoutOpenRef.current) {
+      pushEvent('view_cart', { value: price, currency: 'DKK' });
+      pushEvent('begin_checkout', { value: price, currency: 'DKK' });
+    }
+    checkoutOpenRef.current = isOpen;
+  }, [isOpen, price]);
   const [isLoading, setIsLoading] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
   const [expressConfig, setExpressConfig] = useState({ active: true, price: 250 });
@@ -496,7 +506,14 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
     }
     const fullFormattedPhone = `+${cleanCountryCode}${cleanPhone}`;
 
+    const gaValue = (field) => new Promise(resolve => {
+      const timer = setTimeout(() => resolve(undefined), 500);
+      if (getConsent().analytics_storage !== 'granted' || !window.gtag) { clearTimeout(timer); resolve(undefined); return; }
+      window.gtag('get', import.meta.env.VITE_GA4_MEASUREMENT_ID || 'G-0B3RT38RHL', field, value => { clearTimeout(timer); resolve(value); });
+    });
+    const [clientId, sessionIdForAnalytics] = await Promise.all([gaValue('client_id'), gaValue('session_id')]);
     const orderData = {
+      analytics: { ...getDesignContext(), client_id: clientId, session_id: sessionIdForAnalytics, consent: getConsent() },
       customerDetails: {
         ...customerDetails,
         countryCode: cleanCountryCode,
@@ -556,28 +573,8 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
 
       const customerName = `${customerDetails.firstName || ''} ${customerDetails.lastName || ''}`.trim();
 
-      pushEvent('checkout_started', {
-        value: orderData.totalPrice || orderData.totalAmount || finalPrice || 0,
-        currency: 'DKK',
-        package: orderData.packageName || packageName,
-        program: program,
-        name: customerName,
-        firstName: customerDetails.firstName,
-        lastName: customerDetails.lastName,
-        email: customerDetails.email,
-        phone: cleanPhone,
-        fullPhone: fullFormattedPhone,
-        school: customerDetails.Skolenavn,
-        schoolName: customerDetails.Skolenavn,
-        address: customerDetails.address,
-        city: customerDetails.city,
-        postalCode: customerDetails.postalCode,
-        country: customerDetails.country,
-        deliveryType: customerDetails.deliveryType,
-        deliverToSchool: customerDetails.deliverToSchool,
-        notes: customerDetails.notes,
-        isInstallment: isInstallment,
-      }, 'gradcap_configurator');
+      pushEvent('payment_redirect', { value: finalPrice, currency: 'DKK', payment_plan: isInstallment ? 'installment' : 'full' });
+
 
       identifyVisitor('graduation_cap', 'gradcap_configurator', {
         name: customerName,
@@ -615,6 +612,7 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
       throw new Error("Ingen betalingslink modtaget.");
 
     } catch (error) {
+      pushEvent('checkout_error', { reason: 'checkout_creation_failed' });
       console.error("Error during checkout:", error);
       alert(error.message || "Der opstod en fejl under ordren. Prøv venligst igen.");
       setIsLoading(false);
@@ -1484,25 +1482,10 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
                         notes: customerDetails.notes,
                       });
 
-                      pushEvent('checkout_step_completed', {
-                        step: 'delivery_details',
-                        step_number: 2,
-                        name: customerName,
-                        firstName: customerDetails.firstName,
-                        lastName: customerDetails.lastName,
-                        email: customerDetails.email,
-                        phone: cleanPhone,
-                        fullPhone: fullPhone,
-                        school: customerDetails.Skolenavn,
-                        schoolName: customerDetails.Skolenavn,
-                        address: customerDetails.address,
-                        city: customerDetails.city,
-                        postalCode: customerDetails.postalCode,
-                        country: customerDetails.country,
-                        notes: customerDetails.notes,
-                        package: packageName,
-                        program: program,
-                      }, 'gradcap_configurator');
+                      pushEvent('add_shipping_info', {
+                        value: finalPrice, currency: 'DKK', shipping_tier: customerDetails.deliveryType,
+                        coupon: appliedDiscount?.discount?.code,
+                      });
                     }
                     setCurrentStep(prev => prev + 1);
                   }}

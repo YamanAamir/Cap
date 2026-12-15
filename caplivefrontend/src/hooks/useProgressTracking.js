@@ -1,4 +1,6 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useMemo, useState } from 'react';
+import { analyticsAllowed } from '../lib/consent';
+import { getDesignContext } from '../lib/designContext';
 import { pushEvent, getOrCreateVisitorId } from '../lib/tracking';
 
 const DEFAULT_STEPS = [
@@ -21,10 +23,13 @@ export const useProgressTracking = ({
   activeStep = "KOKARDE",
   steps = DEFAULT_STEPS,
   configuratorName = 'gradcap_configurator',
-  packageName = 'standard',
-  program = 'STX',
+  packageName,
+  program,
 }) => {
-  const effectiveSteps = steps && steps.length > 0 ? steps : DEFAULT_STEPS;
+  const stepsKey = JSON.stringify(steps?.length ? steps : DEFAULT_STEPS);
+  const effectiveSteps = useMemo(() => JSON.parse(stepsKey), [stepsKey]);
+  const [consentRevision, setConsentRevision] = useState(0);
+  const currentDesignRef = useRef(getDesignContext().design_id);
   const currentVisitorIdRef = useRef(getOrCreateVisitorId());
   const reachedMilestones = useRef(new Set());
   const visitedSteps = useRef(new Set());
@@ -42,6 +47,12 @@ export const useProgressTracking = ({
     prevStepRef.current = null;
     isCompletedRef.current = false;
   }, []);
+
+  useEffect(() => {
+    const changed = () => { resetTrackingState(activeStep); setConsentRevision(value => value + 1); };
+    window.addEventListener('studentlife:consent_changed', changed);
+    return () => window.removeEventListener('studentlife:consent_changed', changed);
+  }, [activeStep, resetTrackingState]);
 
   // Listen for runtime visitor changes (e.g. cookie reset, new session)
   useEffect(() => {
@@ -82,7 +93,9 @@ export const useProgressTracking = ({
 
   // Track Step Views, Time Spent, and Milestones on activeStep change
   useEffect(() => {
-    if (!activeStep) return;
+    if (!activeStep || !analyticsAllowed()) return;
+    const designId = getDesignContext().design_id;
+    if (designId !== currentDesignRef.current) { currentDesignRef.current = designId; resetTrackingState(activeStep); }
 
     const currentVid = getOrCreateVisitorId();
     if (currentVid !== currentVisitorIdRef.current) {
@@ -113,7 +126,7 @@ export const useProgressTracking = ({
 
     // Single percentage = visited pages / total pages (same formula everywhere)
     const percentage = Math.round((visitedSteps.current.size / totalSteps) * 100);
-    const skippedSteps = getSkippedSteps(activeStep);
+
     const totalTime = getTotalTimeSpent();
 
     // 2. Track Step View Event with rich params (time spent, skipped steps, etc.)
@@ -151,10 +164,11 @@ export const useProgressTracking = ({
       }
     });
 
-  }, [activeStep, effectiveSteps, configuratorName, packageName, program, getSkippedSteps, getTotalTimeSpent]);
+  }, [activeStep, effectiveSteps, configuratorName, packageName, program, getSkippedSteps, getTotalTimeSpent, resetTrackingState, consentRevision]);
 
   // Mark configurator as 100% completed (e.g. when opening quote/checkout modal)
   const markCompleted = useCallback((extraParams = {}) => {
+    if (isCompletedRef.current) return;
     isCompletedRef.current = true;
     const now = Date.now();
     const currentStep = prevStepRef.current || activeStep;
@@ -162,20 +176,6 @@ export const useProgressTracking = ({
       const activeDuration = Math.max(1, Math.round((now - stepStartTimeRef.current) / 1000));
       timePerStepRef.current[currentStep] = (timePerStepRef.current[currentStep] || 0) + activeDuration;
     }
-
-    // Ensure all milestones up to 100 are marked as reached
-    [25, 50, 75, 100].forEach((m) => {
-      if (!reachedMilestones.current.has(String(m))) {
-        reachedMilestones.current.add(String(m));
-        pushEvent('configurator_progress', {
-          milestone: String(m),
-          percentage: 100,
-          step_name: currentStep,
-          package: packageName,
-          program: program,
-        }, configuratorName);
-      }
-    });
 
     const totalSteps = effectiveSteps.length || 1;
     const totalTime = Object.values(timePerStepRef.current).reduce((a, b) => a + b, 0);
@@ -191,11 +191,12 @@ export const useProgressTracking = ({
       program: program,
       ...extraParams
     }, configuratorName);
-  }, [activeStep, effectiveSteps, configuratorName, packageName, program, getSkippedSteps]);
+  }, [activeStep, effectiveSteps, configuratorName, packageName, program]);
 
   // Abandonment / Exit tracking on pageleave or tab switch
   useEffect(() => {
-    const handleExit = () => {
+    const handleExit = (event) => {
+      if (event.persisted) return;
       if (isCompletedRef.current) return;
 
       const now = Date.now();
@@ -226,11 +227,9 @@ export const useProgressTracking = ({
       }, configuratorName);
     };
 
-    window.addEventListener('beforeunload', handleExit);
     window.addEventListener('pagehide', handleExit);
 
     return () => {
-      window.removeEventListener('beforeunload', handleExit);
       window.removeEventListener('pagehide', handleExit);
     };
   }, [activeStep, effectiveSteps, configuratorName, packageName, program, getSkippedSteps]);

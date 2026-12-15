@@ -1,7 +1,9 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { pushEvent } from "../lib/tracking";
 import { XCircle, ShoppingCart, RefreshCw } from "lucide-react";
 
 const CancelScreen = ({ handleResetModal, onClose }) => {
+  useEffect(() => { pushEvent('checkout_cancelled', { reason: 'payment_cancelled' }); }, []);
   return (
     <div className="min-h-screen flex flex-col justify-center items-center px-6 py-12 bg-[#f7f7f7]">
       <div className="max-w-lg w-full text-center bg-white rounded-[28px] border border-[#aeaeae] shadow-[0_4px_40px_rgba(0,0,0,0.10)] p-8">

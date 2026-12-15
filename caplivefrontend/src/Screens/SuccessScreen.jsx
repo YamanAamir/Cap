@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CheckCircle, ShoppingCart, FileText } from "lucide-react";
-import { trackEvent } from "../utils/metaPixel";
-import { pushEvent, getOrCreateVisitorId, getApiBaseUrl } from '../lib/tracking';
+
+
 
 const SuccessScreen = ({ onContinueConfiguring, handleResetModal, onClose }) => {
   const [searchParams] = useSearchParams();
@@ -20,7 +20,8 @@ const SuccessScreen = ({ onContinueConfiguring, handleResetModal, onClose }) => 
         return;
       }
 
-      const rawUrl = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL;
+      const rawUrl = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '';
+      if (!rawUrl) { setError('Betalingstjenesten er ikke konfigureret.'); return; }
       const apiRoot = rawUrl.endsWith('/api') ? rawUrl : `${rawUrl.replace(/\/$/, '')}/api`;
 
       try {
@@ -31,67 +32,11 @@ const SuccessScreen = ({ onContinueConfiguring, handleResetModal, onClose }) => 
         const data = await res.json();
         setSession(data);
         
-        const trackingStorageKey = `tracked_purchase_${sessionId}`;
-        const alreadyTracked = sessionStorage.getItem(trackingStorageKey);
-
-        if (data && data.amount_total && !alreadyTracked) {
-          sessionStorage.setItem(trackingStorageKey, 'true');
-
-          const totalValue = data.amount_total / 100;
-          const currencyCode = data.currency ? data.currency.toUpperCase() : 'DKK';
-          const orderId = data.metadata?.orderNumber || sessionId;
-          const itemsList = data.line_items?.data?.map((item) => ({
-            item_id: item.id || item.description,
-            item_name: item.description,
-            quantity: item.quantity || 1,
-            price: (item.amount_total || item.amount_subtotal || 0) / 100 / (item.quantity || 1)
-          })) || [];
-
-          trackEvent('Purchase', {
-            value: totalValue,
-            currency: currencyCode
-          });
-
-          pushEvent('purchase', {
-            transaction_id: orderId,
-            value: totalValue,
-            currency: currencyCode,
-            items: itemsList,
-            order_ref: orderId,
-            email: data.customer_email || null,
-            consentGiven: false,
-            package: data.metadata?.packageName || undefined
-          }, 'gradcap_configurator');
-
-          // Use direct HTTP POST for guaranteed purchase tracking
-          const visitorId = getOrCreateVisitorId();
-          const purchasePayload = {
-            visitorId,
-            eventName: 'purchase',
-            sourceApp: 'gradcap_configurator',
-            eventParams: {
-              transaction_id: orderId,
-              value: totalValue,
-              currency: currencyCode,
-              items: itemsList,
-              order_ref: orderId,
-              email: data.customer_email || null,
-              consentGiven: false,
-              package: data.metadata?.packageName || undefined,
-            }
-          };
-
-          try {
-            await fetch(`${getApiBaseUrl()}/api/events/track`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              keepalive: true,
-              body: JSON.stringify(purchasePayload),
-            });
-          } catch (trackErr) {
-            console.warn('[Tracking] HTTP purchase tracking failed:', trackErr.message);
-          }
+        // Purchases are emitted by the confirmed-payment backend outbox, never a page visit.
+        if (!data.purchase_confirmed || data.payment_status !== 'paid') {
+          setError('Betalingen er endnu ikke bekr?ftet. Kontroll?r betalingsstatus og pr?v igen.');
         }
+
       } catch (err) {
         console.error("Error fetching checkout session:", err);
         setError(err.message);

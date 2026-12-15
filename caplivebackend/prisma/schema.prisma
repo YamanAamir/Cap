@@ -7,6 +7,22 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Durable delivery ledger: one GA purchase per confirmed business order.
+model AnalyticsPurchase {
+  id            Int       @id @default(autoincrement())
+  transactionId String    @unique @db.VarChar(191)
+  payload       Json
+  status        String    @default("PENDING") @db.VarChar(20)
+  attempts      Int       @default(0)
+  lease         String?   @db.VarChar(36)
+  lockedUntil   DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+  sentAt        DateTime?
+  trackedAt     DateTime?
+  @@index([status, lockedUntil])
+}
+
 model User {
   id                    Int                     @id @default(autoincrement())
   name                  String

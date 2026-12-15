@@ -42,9 +42,13 @@ import pædagog from "../Default/pædagog";
 import pau from "../Default/pau";
 import ernæringsassistent from "../Default/ernæringsassistent";
 import { getTilbehorForTier, syncTilbehorToIframes } from "../utils/tilbehorDefaults";
-import { sendToActiveIframe, getActiveIframeId } from "../utils/iframeMessenger";
+import { sendToActiveIframe } from "../utils/iframeMessenger";
 import { useProgressTracking } from "../hooks/useProgressTracking";
-import { pushEvent } from "../lib/tracking";
+import { pushEvent, identifyVisitor } from "../lib/tracking";
+import { getDesignContext, markDesignStarted } from '../lib/designContext';
+import { analyticsAllowed } from '../lib/consent';
+import { isTrustedFrameMessage, classifyFrameFailure } from '../lib/trackingContract';
+import { getActiveIframe } from '../utils/iframeMessenger';
 
 // The logo PNG has a lot of transparent padding (ink sits low in the image).
 // Crop to the ink box so the mark is perfectly centred wherever it is used.
@@ -178,8 +182,22 @@ const StudentDashboard = () => {
   const rawProgram = searchParams.get("program");
   const program = programFixMap[rawProgram] ?? rawProgram;
 
-  const rawPackageName = searchParams.get("package") || "standard";
-  const packageName = rawPackageName;
+  const rawPackageName = searchParams.get("package") || searchParams.get("pakke") || "standard";
+  const packageName = ({ basic: 'basichue', luxury: 'luksus' })[rawPackageName] || rawPackageName;
+  useEffect(() => {
+    const start = () => {
+      if (!analyticsAllowed()) return;
+      const { first, context } = markDesignStarted();
+      if (first) {
+        identifyVisitor('graduation_cap', 'gradcap_configurator', { educationType: context.education_type, package: context.cap_package });
+        pushEvent('configurator_started', context);
+        pushEvent('view_item', context);
+      }
+    };
+    start();
+    window.addEventListener('studentlife:consent_changed', start);
+    return () => window.removeEventListener('studentlife:consent_changed', start);
+  }, [searchParams]);
 
   const [isConfigOpen] = useState(true);
   const [globalEmblem, setGlobalEmblem] = useState({
@@ -235,7 +253,16 @@ const StudentDashboard = () => {
     }
   };
 
-  const [selectedOptions, setSelectedOptions] = useState(initialoption());
+  const [selectedOptions, setSelectedOptions] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(`cap_design_${getDesignContext().design_id}`));
+      if (saved && typeof saved === 'object') return saved;
+    } catch { /* use defaults when storage is unavailable */ }
+    return initialoption();
+  });
+  useEffect(() => {
+    try { sessionStorage.setItem(`cap_design_${getDesignContext().design_id}`, JSON.stringify(selectedOptions)); } catch { /* photo data may exceed quota */ }
+  }, [selectedOptions]);
 
   const [dynamicConfig, setDynamicConfig] = useState(null);
   const [configLoading, setConfigLoading] = useState(true);
@@ -277,6 +304,10 @@ const StudentDashboard = () => {
   });
 
   const prevPackageKeyRef = useRef(null);
+  const restoredDesignRef = useRef(false);
+  useEffect(() => {
+    try { restoredDesignRef.current = Boolean(sessionStorage.getItem(`cap_design_${getDesignContext().design_id}`)); } catch { /* optional recovery */ }
+  }, []);
 
   useEffect(() => {
     if (!isAppReady) return;
@@ -534,12 +565,19 @@ const StudentDashboard = () => {
     activeStep: activeMenu,
     steps: visibleSteps,
     configuratorName: 'gradcap_configurator',
-    packageName: packageName || 'standard',
-    program: program || 'STX',
+    packageName: getDesignContext().cap_package,
+    program,
   });
 
   // Generic handler for all option changes
   const handleOptionChange = useCallback((section, keyOrValue, maybeValue) => {
+    // Personal embroidery text and uploaded photos are never analytics values.
+    const key = typeof keyOrValue === 'string' ? keyOrValue : 'selection';
+    const sensitive = /broder|billede|tekst|navn|skole/i.test(key) || section === 'BRODERI';
+    pushEvent('configurator_option_selected', {
+      section, option_key: key,
+      option_value: sensitive || typeof maybeValue === 'object' ? 'customized' : String(maybeValue ?? 'selected').slice(0, 80),
+    });
     setSelectedOptions((prev) => ({
       ...prev,
       [section]:
@@ -563,7 +601,7 @@ const StudentDashboard = () => {
     pushEvent('add_to_cart', {
       value: totalPrice,
       currency: 'DKK',
-      package: packageName || 'standard',
+      package: getDesignContext().cap_package,
       program: program,
       items: [{
         item_id: packageName || 'gradcap_custom',
@@ -624,11 +662,13 @@ const StudentDashboard = () => {
     });
   };
 
-  const hasReportedCrashRef = useRef(false);
+  const reportedFailuresRef = useRef(new Set());
+  const frameStartedAt = useRef(Date.now());
 
   const reportIframeFailure = useCallback((errorInfo = {}) => {
-    if (hasReportedCrashRef.current) return;
-    hasReportedCrashRef.current = true;
+    const failureKey = errorInfo.type || 'unknown';
+    if (reportedFailuresRef.current.has(failureKey)) return;
+    reportedFailuresRef.current.add(failureKey);
 
     const {
       type = 'crash',
@@ -653,14 +693,15 @@ const StudentDashboard = () => {
     });
 
     // 2. Dispatch event params to tracking API
-    pushEvent('iframe_crash', {
+    pushEvent(classifyFrameFailure(type), {
+      load_duration_ms: Date.now() - frameStartedAt.current,
       error_type: type,
       message,
       source_app: sourceApp,
       iframe_id: activeId,
       device: isDesktop ? 'desktop' : 'mobile',
-      program: program || 'STX',
-      package: packageName || 'standard',
+      program,
+      package: getDesignContext().cap_package,
       active_menu: activeMenu,
       is_iframe_loaded: isIframeLoaded,
       is_app_ready: isAppReady,
@@ -671,6 +712,7 @@ const StudentDashboard = () => {
   }, [isDesktop, program, packageName, activeMenu, isIframeLoaded, isAppReady, isModelLoaded]);
 
   const handleIframeError = useCallback((e) => {
+    if (e.target !== getActiveIframe()) return;
     reportIframeFailure({
       type: 'iframe_error',
       message: 'Iframe DOM element failed to load or crashed',
@@ -680,7 +722,7 @@ const StudentDashboard = () => {
 
   // Watchdog timer: If iframe is not ready within 20s or models not loaded within 25s, report stuck
   useEffect(() => {
-    if (isAppReady && isModelLoaded) return;
+    if (configLoading || (isAppReady && isModelLoaded)) return;
 
     const stuckTimer = setTimeout(() => {
       if (!isAppReady || !isModelLoaded) {
@@ -690,50 +732,19 @@ const StudentDashboard = () => {
           details: { isIframeLoaded, isAppReady, isModelLoaded, timeoutSeconds: 22 }
         });
       }
-    }, 22000);
+    }, Math.max(0, 22000 - (Date.now() - frameStartedAt.current)));
 
     return () => clearTimeout(stuckTimer);
-  }, [isAppReady, isModelLoaded, isIframeLoaded, reportIframeFailure]);
+  }, [configLoading, isAppReady, isModelLoaded, isIframeLoaded, reportIframeFailure]);
 
-  const handleIframeLoad = () => {
+  const handleIframeLoad = (event) => {
+    const activeFrame = getActiveIframe();
+    if (event.target !== activeFrame || !activeFrame?.src?.includes('playcanv.as')) return;
     console.log("Iframe loaded");
     setIsIframeLoaded(true);
 
-    const activeId = getActiveIframeId();
-    try {
-      const iframe = document.getElementById(activeId);
-      if (!iframe?.contentWindow) return;
-      const iframeConsole = iframe.contentWindow.console;
-      if (iframeConsole) {
-        const originalLog = iframeConsole.log?.bind(iframeConsole);
-        if (originalLog) {
-          iframeConsole.log = function (...args) {
-            originalLog(...args);
-            const msg = args.join(" ");
-            if (msg.includes("All Models & Assets Loaded Successfully!")) {
-              window.postMessage("All Models & Assets Loaded Successfully!", "*");
-            }
-          };
-        }
-        const originalError = iframeConsole.error?.bind(iframeConsole);
-        if (originalError) {
-          iframeConsole.error = function (...args) {
-            originalError(...args);
-            const errMsg = args.join(" ");
-            if (
-              errMsg.toLowerCase().includes("playcanvas") ||
-              errMsg.toLowerCase().includes("webgl") ||
-              errMsg.toLowerCase().includes("context lost")
-            ) {
-              reportIframeFailure({ type: 'runtime_crash', message: errMsg, details: errMsg });
-            }
-          };
-        }
-      }
-      console.log(`✅ console.log proxy injected into ${activeId}`);
-    } catch {
-      console.log(`ℹ️ Cross-origin iframe (${activeId}), proxy not possible — relying on postMessage`);
-    }
+    // Cross-origin readiness comes only from messages sent by the active iframe.
+
   };
 
   // Ref to make sure we only start the loader-hide timer once
@@ -742,6 +753,7 @@ const StudentDashboard = () => {
   // Listen for messages from the iframe
   useEffect(() => {
     const handleMessage = (event) => {
+      if (!isTrustedFrameMessage(event, getActiveIframe())) return;
       // Check for error / crash messages from iframe
       const rawStr = typeof event.data === "string"
         ? event.data
@@ -756,7 +768,7 @@ const StudentDashboard = () => {
         (event.data && typeof event.data === 'object' && (event.data.type === 'error' || event.data.type === 'crash' || event.data.type === 'webglcontextlost'))
       ) {
         reportIframeFailure({
-          type: lowerStr.includes('webgl') ? 'webgl_context_lost' : 'runtime_crash',
+          type: lowerStr.includes('webgl') ? 'webgl_context_lost' : (event.data?.type === 'error' ? 'runtime_error' : 'runtime_crash'),
           message: rawStr,
           details: event.data
         });
@@ -1015,6 +1027,12 @@ const StudentDashboard = () => {
   }, [program, isIframeLoaded, isAppReady]);
 
   useEffect(() => {
+    if (configLoading) return;
+    frameStartedAt.current = Date.now();
+    reportedFailuresRef.current.clear();
+    setIsIframeLoaded(false);
+    setIsAppReady(false);
+    setIsModelLoaded(false);
     if (isDesktop) {
       const iframe_desktop = document.getElementById("preview-iframe");
       if (iframe_desktop && (!iframe_desktop.src || !iframe_desktop.src.includes('playcanv.as'))) {
@@ -1289,7 +1307,7 @@ const StudentDashboard = () => {
               <div className="absolute inset-0 w-full h-full overflow-hidden">
                 <iframe
                   id="preview-iframe"
-                  src=""
+                  src="about:blank"
                   className="w-full h-full"
                   frameBorder="0"
                   title="3D Student Card Preview"

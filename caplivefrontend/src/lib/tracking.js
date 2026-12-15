@@ -1,317 +1,77 @@
-// @studentlife/tracking
+// One browser delivery path; backend analytics forwarding is explicitly disabled.
 import { io } from 'socket.io-client';
+import { buildAnalyticsEvent } from './trackingContract.js';
+import { getDesignContext } from './designContext.js';
+import { analyticsAllowed, getConsent } from './consent.js';
 
-// Helper to generate a UUID (fallback for crypto.randomUUID if needed, though modern browsers support it)
-const generateUUID = () => {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return crypto.randomUUID();
+let visitorId;
+let trackingSocket;
+export const getApiBaseUrl = () => import.meta.env.VITE_TRACKING_API_BASE || (import.meta.env.DEV ? 'http://localhost:3000' : '');
+export function getOrCreateVisitorId() {
+  if (!visitorId && analyticsAllowed()) visitorId = document.cookie.match(/(?:^|; )studentlife_visitor_id=([^;]+)/)?.[1];
+  visitorId ||= crypto.randomUUID();
+  if (analyticsAllowed()) {
+    const domain = window.location.hostname === 'studentlife.dk' || window.location.hostname.endsWith('.studentlife.dk') ? '; domain=.studentlife.dk' : '';
+    document.cookie = `studentlife_visitor_id=${visitorId}; max-age=63072000; path=/; SameSite=Lax${domain}${window.location.protocol === 'https:' ? '; Secure' : ''}`;
   }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-    const r = Math.random() * 16 | 0;
-    const v = c === 'x' ? r : (r & 0x3 | 0x8);
-    return v.toString(16);
-  });
-};
-
-let cachedVisitorId = null;
-
-export const setVisitorId = (newVisitorId) => {
-  if (!newVisitorId || typeof newVisitorId !== 'string') return;
-  const cookieName = 'studentlife_visitor_id';
-  const expires = new Date();
-  expires.setFullYear(expires.getFullYear() + 2);
-  const domainString = window.location.hostname.includes('studentlife.dk') 
-    ? '; domain=.studentlife.dk' 
-    : '';
-  const isSecure = window.location.protocol === 'https:' ? '; Secure' : '';
-
-  document.cookie = `${cookieName}=${newVisitorId}; expires=${expires.toUTCString()}${domainString}; path=/; SameSite=Lax${isSecure}`;
-  
-  if (typeof sessionStorage !== 'undefined') {
-    sessionStorage.removeItem('studentlife_session_active');
-  }
-
-  const prevId = cachedVisitorId;
-  cachedVisitorId = newVisitorId;
-
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('studentlife:visitor_changed', {
-      detail: { visitorId: newVisitorId, previousVisitorId: prevId }
-    }));
-  }
-
-  return newVisitorId;
-};
-
-export const resetVisitorSession = () => {
-  const newId = generateUUID();
-  return setVisitorId(newId);
-};
-
-export const getOrCreateVisitorId = () => {
-  const cookieName = 'studentlife_visitor_id';
-  const match = typeof document !== 'undefined' ? document.cookie.match(new RegExp('(^| )' + cookieName + '=([^;]+)')) : null;
-  
-  let currentId = null;
-  if (match) {
-    currentId = match[2];
-  } else {
-    currentId = generateUUID();
-    
-    // Set cookie for 2 years
-    const expires = new Date();
-    expires.setFullYear(expires.getFullYear() + 2);
-    
-    // Determine domain. Use .studentlife.dk for production, omit domain for localhost
-    const domainString = typeof window !== 'undefined' && window.location.hostname.includes('studentlife.dk') 
-      ? '; domain=.studentlife.dk' 
-      : '';
-      
-    const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
-
-    if (typeof document !== 'undefined') {
-      document.cookie = `${cookieName}=${currentId}; expires=${expires.toUTCString()}${domainString}; path=/; SameSite=Lax${isSecure}`;
-    }
-  }
-
-  // Detect runtime visitor ID transition
-  if (cachedVisitorId && cachedVisitorId !== currentId && typeof window !== 'undefined') {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.removeItem('studentlife_session_active');
-    }
-    window.dispatchEvent(new CustomEvent('studentlife:visitor_changed', {
-      detail: { visitorId: currentId, previousVisitorId: cachedVisitorId }
-    }));
-  }
-
-  cachedVisitorId = currentId;
-  return currentId;
-};
-
-// This needs to be configured based on the environment
-export const getApiBaseUrl = () => {
-  if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_TRACKING_API_BASE) {
-    return import.meta.env.VITE_TRACKING_API_BASE;
-  }
-  return 'http://localhost:3000'; // Default backend dev port
-};
-
-// --- WebSocket Tracking Client & In-Memory Queue ---
-let trackingSocket = null;
-let eventQueue = [];
-
-const flushEventQueue = () => {
-  if (!trackingSocket || !trackingSocket.connected || eventQueue.length === 0) return;
-  const toFlush = [...eventQueue];
-  eventQueue = [];
-
-  toFlush.forEach(({ type, payload }) => {
-    if (type === 'visitor:identify') {
-      trackingSocket.emit('visitor:identify', payload);
-    } else if (type === 'events:track') {
-      trackingSocket.emit('events:track', payload);
-    }
-  });
-};
-
-export const getTrackingSocket = () => {
-  if (typeof window === 'undefined') return null;
-  if (!trackingSocket) {
-    const url = getApiBaseUrl();
-    trackingSocket = io(url, {
-      autoConnect: true,
-      reconnection: true,
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1000,
-      transports: ['websocket', 'polling'],
-    });
-
-    trackingSocket.on('connect', () => {
-      console.log('[Tracking] WebSocket connected:', trackingSocket.id);
-      flushEventQueue();
-    });
-
-    trackingSocket.on('connect_error', (err) => {
-      console.warn('[Tracking] WebSocket connection error:', err.message);
-    });
-
-    trackingSocket.on('disconnect', (reason) => {
-      console.log('[Tracking] WebSocket disconnected:', reason);
-    });
-  }
-  return trackingSocket;
-};
-
-// Automatically initiate socket connection early
-if (typeof window !== 'undefined') {
-  getTrackingSocket();
+  return visitorId;
 }
-
-export const identifyVisitor = async (productInterest, sourceApp, options = {}) => {
-  const visitorId = getOrCreateVisitorId();
-  const { school, educationType, graduationYear, package: selectedPackage, packageName, pakke } = options;
-  const packageVal = selectedPackage || packageName || pakke;
-  
-  // Check session storage to avoid double counting visits on page reloads
-  let newSession = false;
-  if (!sessionStorage.getItem('studentlife_session_active')) {
-    sessionStorage.setItem('studentlife_session_active', 'true');
-    newSession = true;
-  }
-
-  const payload = {
-    visitorId,
-    productInterest,
-    sourceApp,
-    newSession,
-    school,
-    educationType,
-    graduationYear,
-    package: packageVal,
-    ...options
-  };
-
-  const socket = getTrackingSocket();
-  if (socket && socket.connected) {
-    socket.emit('visitor:identify', payload);
-    return;
-  }
-
-  // If socket is connecting, enqueue the identification
-  if (socket) {
-    eventQueue.push({ type: 'visitor:identify', payload });
-    return;
-  }
-
-  // Fallback to HTTP fetch if socket is not available
+export function setVisitorId(id) {
+  if (!id || typeof id !== 'string') return;
+  const previousVisitorId = visitorId;
+  visitorId = id;
+  window.dispatchEvent(new CustomEvent('studentlife:visitor_changed', { detail: { visitorId: id, previousVisitorId } }));
+  return id;
+}
+export const resetVisitorSession = () => setVisitorId(crypto.randomUUID());
+export function getTrackingSocket() {
+  if (!analyticsAllowed() || !getApiBaseUrl()) return null;
+  trackingSocket ||= io(getApiBaseUrl(), { transports: ['websocket', 'polling'] });
+  return trackingSocket;
+}
+window.addEventListener('studentlife:consent_changed', () => {
+  if (!analyticsAllowed()) { trackingSocket?.disconnect(); trackingSocket = null; visitorId = undefined; }
+});
+async function post(path, payload, attempt = 0) {
+  const base = getApiBaseUrl();
+  if (!base) return false;
   try {
-    const response = await fetch(`${getApiBaseUrl()}/api/visitor/identify`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload)
-    });
-    
-    if (!response.ok) {
-      console.error('Failed to identify visitor', await response.text());
-    }
-  } catch (error) {
-    console.error('Tracking API error:', error);
+    const response = await fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true });
+    if (response.ok) return true;
+    if (response.status < 500) return false;
+  } catch { /* retry with the same event_id */ }
+  if (attempt < 2 && analyticsAllowed()) {
+    await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+    return post(path, payload, attempt + 1);
   }
-};
-
-export const pushEvent = (eventName, params = {}, sourceApp = '') => {
-  const visitorId = getOrCreateVisitorId();
-
-  // Event name aliases mapping
-  const eventAliasMap = {
-    'configurator_started': 'view_item',
-    'checkout_started': 'begin_checkout',
-    'purchase_completed': 'purchase'
-  };
-
-  const canonicalEvent = eventAliasMap[eventName] || eventName;
-
-  // 1. Push to dataLayer for GTM & TikTok Pixel
-  window.dataLayer = window.dataLayer || [];
-
-  const ecomEvents = ['view_item', 'add_to_cart', 'begin_checkout', 'purchase'];
-
-  if (ecomEvents.includes(canonicalEvent)) {
-    // Clear previous ecommerce object per Google Tag Manager best practice
-    window.dataLayer.push({ ecommerce: null });
-
-    const items = params.items && params.items.length > 0 ? params.items : [{
-      item_id: params.package || params.item_id || 'student_cap',
-      item_name: params.item_name || `Studenterhue (${params.package || 'Standard'})`,
-      price: params.value || params.price || 0,
-      quantity: params.quantity || 1
-    }];
-
-    const currency = params.currency || 'DKK';
-    const value = params.value || 0;
-
-    const ecomData = {
-      event: canonicalEvent,
-      ecommerce: {
-        currency: currency,
-        value: value,
-        transaction_id: params.transaction_id || params.order_ref || undefined,
-        items: items
-      },
-      ...params
-    };
-
-    window.dataLayer.push(ecomData);
-
-    // Also push direct TikTok / Meta Pixel Event Aliases to dataLayer
-    const tikTokEventMap = {
-      'view_item': 'ViewContent',
-      'add_to_cart': 'AddToCart',
-      'begin_checkout': 'InitiateCheckout',
-      'purchase': 'Purchase'
-    };
-
-    if (tikTokEventMap[canonicalEvent]) {
-      window.dataLayer.push({
-        event: tikTokEventMap[canonicalEvent],
-        content_type: 'product',
-        content_name: items[0]?.item_name || 'Studenterhue',
-        content_id: items[0]?.item_id || 'student_cap',
-        value: value,
-        currency: currency,
-        quantity: items[0]?.quantity || 1,
-        items: items,
-        ...ecomData
-      });
-    }
-  } else {
-    window.dataLayer.push({
-      event: eventName,
-      ...params
-    });
+  return false;
+}
+export async function identifyVisitor(productInterest, sourceApp, options = {}) {
+  if (!analyticsAllowed()) return false;
+  return post('/api/visitor/identify', { visitorId: getOrCreateVisitorId(), productInterest, sourceApp, ...options });
+}
+export function pushEvent(eventName, params = {}, sourceApp = 'gradcap_configurator') {
+  if (!analyticsAllowed()) return false;
+  const context = sourceApp === 'gradcap_configurator' ? getDesignContext() : {};
+  // Explicit query context wins over UI defaults; absent selections stay absent.
+  const eventParams = { ...params, ...context, event_id: crypto.randomUUID() };
+  delete eventParams.started;
+  if (sourceApp === 'gradcap_configurator' && !context.cap_package) {
+    delete eventParams.package; delete eventParams.packageName; delete eventParams.cap_package;
   }
-
-  // 2. Send to GA4 / Google Ads when available
-  if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
-    window.gtag('event', eventName, {
-      ...params,
-      event_category: sourceApp || 'website'
-    });
-  }
-
-  // 3. Push to Backend via WebSocket (reduces HTTP hits)
-  const payload = {
-    visitorId,
-    eventName,
-    eventParams: params,
-    sourceApp
-  };
-
-  const socket = getTrackingSocket();
-  if (socket && socket.connected) {
-    socket.emit('events:track', payload);
-    return;
-  }
-
-  // If socket is connecting, buffer the event
-  if (socket) {
-    eventQueue.push({ type: 'events:track', payload });
-    return;
-  }
-
-  // Fallback to HTTP fetch if socket is unavailable
-  try {
-    fetch(`${getApiBaseUrl()}/api/events/track`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      keepalive: true,
-      body: JSON.stringify(payload)
-    }).catch(err => console.error('Tracking API keepalive error:', err));
-  } catch (e) {
-    console.error('Tracking API error:', e);
-  }
-};
+  if (sourceApp === 'gradcap_configurator' && !context.education_type) { delete eventParams.program; delete eventParams.educationType; }
+  const event = buildAnalyticsEvent(eventName, eventParams);
+  const { event: canonicalName, ecommerce, ...safeParams } = event;
+  const owner = import.meta.env.VITE_ANALYTICS_OWNER || 'gtag';
+  window.dataLayer ||= [];
+  window.dataLayer.push({ ecommerce: null });
+  // In direct mode GTM receives a namespaced diagnostic event, never a second GA event.
+  window.dataLayer.push({ ...event, event: owner === 'gtm' ? canonicalName : `studentlife_${canonicalName}` });
+  if (owner !== 'gtm') window.gtag?.('event', canonicalName, { ...safeParams, ...ecommerce, send_to: import.meta.env.VITE_GA4_MEASUREMENT_ID || 'G-0B3RT38RHL' });
+  void post('/api/events/track', {
+    visitorId: getOrCreateVisitorId(), eventName: canonicalName, sourceApp,
+    eventParams: { ...safeParams, ...ecommerce, package: event.cap_package, program: event.education_type },
+    analyticsOwner: 'browser', consent: getConsent(),
+  });
+  return true;
+}

@@ -1,3 +1,4 @@
+const { queuePurchase } = require('../services/purchaseAnalytics');
 const prisma = require("../utils/prisma");
 const { extractOrderField } = require('../utils/helpers');
 const { translateFactoryValue } = require('../utils/factoryTranslations');
@@ -3198,7 +3199,7 @@ const processSuccessfulCapOrder = async (tempOrderId, orderDataOverride = null) 
     // 2. ATOMIC CLAIM: Delete from TempOrder immediately BEFORE doing DB create or sending emails!
     // This guarantees that any concurrent webhook or redirect thread that reaches this point
     // will find 0 rows in TempOrder and cannot re-process!
-    await prisma.$executeRaw`DELETE FROM TempOrder WHERE id = ${tempOrderId}`.catch(() => { });
+    // Keep TempOrder until the order and analytics ledger commit successfully.
 
     // 3. Guard against duplicate order creation if already exists in DB
     if (orderData.orderNumber) {
@@ -3267,7 +3268,12 @@ const processSuccessfulCapOrder = async (tempOrderId, orderDataOverride = null) 
     const capImagesStr = stringifyIfObject(orderData.capImages);
     const installmentDetailsStr = stringifyIfObject(finalInstallmentDetails);
 
-    const order = await prisma.order.create({
+    const order = await prisma.$transaction(async (tx) => {
+      // Serialize simultaneous webhook and success-page finalization for this checkout.
+      await tx.$queryRaw`SELECT id FROM TempOrder WHERE id = ${tempOrderId} FOR UPDATE`;
+      const existing = await tx.order.findFirst({ where: { orderNumber: orderData.orderNumber } });
+      if (existing) return existing;
+      const createdOrder = await tx.order.create({
       data: {
         customerDetails: customerDetailsStr,
         selectedOptions: selectedOptionsStr,
@@ -3287,6 +3293,10 @@ const processSuccessfulCapOrder = async (tempOrderId, orderDataOverride = null) 
         installmentPlanId: orderData.installmentPlanId ? parseInt(orderData.installmentPlanId) : null,
         installmentDetails: installmentDetailsStr,
       },
+    });
+      await queuePurchase(tx, createdOrder, orderData);
+      await tx.$executeRaw`DELETE FROM TempOrder WHERE id = ${tempOrderId}`;
+      return createdOrder;
     });
 
     if (orderData.discountRecord) {
@@ -4251,7 +4261,7 @@ const getSessionDetails = async (req, res) => {
       const session = await stripe.checkout.sessions.retrieve(targetId, {
         expand: ["line_items", "payment_intent.payment_method"],
       });
-      return res.json(session);
+      return res.json({ ...session, purchase_confirmed: session.payment_status === 'paid', analytics_owner: 'server' });
     }
 
     // 4. Try looking up in Frisbii API (as invoice or charge handle)
@@ -4261,7 +4271,7 @@ const getSessionDetails = async (req, res) => {
 
     if (invoiceData) {
       // If invoice is settled/authorized and order is still in TempOrder, finalize now as a safety net
-      if ((invoiceData.state === 'settled' || invoiceData.state === 'authorized') && tempOrderData) {
+      if (invoiceData.state === 'settled' && tempOrderData) {
         try {
           const created = await processSuccessfulCapOrder(targetId, tempOrderData);
           if (created) existingOrder = created;
@@ -4277,6 +4287,9 @@ const getSessionDetails = async (req, res) => {
 
       return res.json({
         id: targetId,
+        payment_status: invoiceData.state === 'settled' ? 'paid' : 'unpaid',
+        purchase_confirmed: invoiceData.state === 'settled',
+        analytics_owner: 'server',
         customer_email: customerEmail,
         amount_total: amountTotal,
         currency: currency,
@@ -4310,6 +4323,9 @@ const getSessionDetails = async (req, res) => {
       const amountTotal = Math.round((tempOrderData.finalPrice || 0) * 100);
       return res.json({
         id: targetId,
+        payment_status: 'unpaid',
+        purchase_confirmed: false,
+        analytics_owner: 'server',
         customer_email: tempOrderData.email || tempOrderData.customerDetails?.email || '',
         amount_total: amountTotal,
         currency: (tempOrderData.currency || 'DKK').toLowerCase(),
@@ -4334,6 +4350,9 @@ const getSessionDetails = async (req, res) => {
     if (existingOrder) {
       return res.json({
         id: targetId,
+        payment_status: 'unknown',
+        purchase_confirmed: false,
+        analytics_owner: 'server',
         customer_email: existingOrder.customerEmail,
         amount_total: Math.round(existingOrder.totalPrice * 100),
         currency: (existingOrder.currency || 'DKK').toLowerCase(),
@@ -4358,7 +4377,7 @@ const getSessionDetails = async (req, res) => {
     const session = await stripe.checkout.sessions.retrieve(targetId, {
       expand: ["line_items", "payment_intent.payment_method"],
     });
-    return res.json(session);
+    return res.json({ ...session, purchase_confirmed: session.payment_status === 'paid', analytics_owner: 'server' });
   } catch (err) {
     console.error("Error in getSessionDetails:", err);
     res.status(500).json({ error: err.message });
@@ -4377,30 +4396,11 @@ const frisbiiWebhook = async (req, res) => {
       return res.status(400).send("Bad Request: Missing payload");
     }
 
-    // Deduplicate identical webhook delivery attempts
-    if (payload.id) {
-      if (processedWebhookEventIds.has(payload.id)) {
-        console.log(`ℹ️ Frisbii event ${payload.id} already processed. Skipping duplicate.`);
-        return res.json({ received: true });
-      }
-      processedWebhookEventIds.add(payload.id);
-      setTimeout(() => processedWebhookEventIds.delete(payload.id), 60000);
-    }
-    console.log("🔔 Frisbii webhook received:", payload?.event_type, payload?.id, payload?.invoice);
-
-    if (!payload || !payload.event_type) {
-      return res.status(400).send("Bad Request: Missing payload");
-    }
-
-    const isValid = flatpayService.verifyWebhookSignature(payload);
-    if (!isValid) {
-      console.error("❌ Invalid Frisbii webhook signature");
-      return res.status(400).send("Invalid signature");
-    }
+    if (!flatpayService.verifyWebhookSignature(payload)) return res.status(400).send('Invalid signature');
 
     const { event_type, invoice } = payload;
 
-    if (event_type === "invoice_settled" || event_type === "invoice_authorized") {
+    if (event_type === "invoice_settled") {
       if (!invoice) {
         return res.json({ received: true });
       }
@@ -4494,8 +4494,9 @@ const stripeWebhook = async (req, res) => {
     return res.status(400).send(`Webhook Error: ${err.message}`);
   }
 
-  if (event.type === "checkout.session.completed") {
+  if (['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
     const session = event.data.object;
+    if (session.payment_status !== 'paid') return res.json({ received: true });
 
     if (session.metadata && session.metadata.isWebshop === 'true') {
       const { handleWebshopCheckoutSuccess } = require('./webshop.controller');
