@@ -27,7 +27,7 @@ async function queuePurchase(db, order, source) {
   const allowed = payload.consent.analytics_storage === 'granted' && typeof payload.client_id === 'string';
   return db.analyticsPurchase.upsert({
     where: { transactionId: order.orderNumber }, update: {},
-    create: { transactionId: order.orderNumber, payload: JSON.parse(JSON.stringify(payload)), status: allowed ? 'PENDING' : 'SUPPRESSED' },
+    create: { transactionId: order.orderNumber, payload: JSON.stringify(payload), status: allowed ? 'PENDING' : 'SUPPRESSED' },
   });
 }
 
@@ -43,7 +43,7 @@ async function flushPurchases(db, fetcher = fetch) {
     const claim = await db.analyticsPurchase.updateMany({ where: { id: row.id, status: row.status, OR: [{ lockedUntil: null }, { lockedUntil: { lt: new Date() } }] }, data: { lease, lockedUntil: new Date(Date.now() + 120000), attempts: { increment: 1 } } });
     if (!claim.count) continue;
     try {
-      const payload = row.payload;
+      const payload = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
       if (!row.sentAt) {
       const response = await fetcher(`https://www.google-analytics.com/mp/collect?measurement_id=${encodeURIComponent(measurement)}&api_secret=${encodeURIComponent(secret)}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),

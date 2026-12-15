@@ -11,7 +11,7 @@ datasource db {
 model AnalyticsPurchase {
   id            Int       @id @default(autoincrement())
   transactionId String    @unique @db.VarChar(191)
-  payload       Json
+  payload       String    @db.LongText
   status        String    @default("PENDING") @db.VarChar(20)
   attempts      Int       @default(0)
   lease         String?   @db.VarChar(36)
