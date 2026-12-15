@@ -74,7 +74,9 @@ const getReceiptSettings = async () => {
     });
     if (setting && setting.value) {
       try {
-        const parsed = JSON.parse(setting.value);
+        const parsed = typeof setting.value === 'string'
+          ? JSON.parse(setting.value)
+          : setting.value;
         return {
           recipientEmail: (parsed.recipientEmail || DEFAULT_ADMIN_EMAIL).trim(),
           enabled: parsed.enabled !== false
@@ -598,4 +600,3 @@ module.exports = {
   generateAdminPaymentReceiptHtml,
   ensureTableExists
 };
-
