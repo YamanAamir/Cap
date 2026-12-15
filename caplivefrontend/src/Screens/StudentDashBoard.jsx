@@ -193,7 +193,7 @@ const StudentDashboard = () => {
       if (first) {
         identifyVisitor('graduation_cap', 'gradcap_configurator', { educationType: context.education_type, package: context.cap_package });
         pushEvent('configurator_started', context);
-        pushEvent('view_item', context);
+        // view_item is sent separately once the real price is known (see below).
       }
     };
     start();
@@ -559,6 +559,20 @@ const StudentDashboard = () => {
       .filter((item) => visibilityConfig?.[item.name] !== false)
       .map((item) => item.name);
   }, [visibilityConfig]);
+
+  // view_item carries the actual displayed price, so it waits for the price config.
+  // Sent once per design; a 0 DKK price is never reported as the product value.
+  const viewItemSentRef = useRef(new Set());
+  useEffect(() => {
+    if (!dynamicConfig?.priceConfig || !analyticsAllowed()) return;
+    const context = getDesignContext();
+    if (!context.design_id || viewItemSentRef.current.has(context.design_id)) return;
+    const value = calculateTotalPrice();
+    if (!(value > 0)) return;
+    viewItemSentRef.current.add(context.design_id);
+    pushEvent('view_item', { ...context, value, currency: 'DKK' });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dynamicConfig, selectedOptions, searchParams]);
 
   const { markCompleted } = useProgressTracking({
     activeStep: activeMenu,

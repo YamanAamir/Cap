@@ -36,17 +36,31 @@ async function queuePurchase(db, order, source) {
 async function flushPurchases(db, fetcher = fetch) {
   const measurement = process.env.GA4_MEASUREMENT_ID;
   const secret = process.env.GA4_API_SECRET;
-  if (!measurement || !secret) return;
   const trackerUrl = process.env.TRACKING_API_BASE;
   const trackerToken = process.env.PAYMENT_TRACKING_TOKEN;
-  const rows = await db.analyticsPurchase.findMany({ where: { AND: [{ OR: [{ status: 'PENDING' }, ...(trackerUrl && trackerToken ? [{ status: 'SENT', trackedAt: null }] : [])] }, { OR: [{ lockedUntil: null }, { lockedUntil: { lt: new Date() } }] }] }, take: 20, orderBy: { createdAt: 'asc' } });
+  const gaReady = Boolean(measurement && secret);
+  const trackerReady = Boolean(trackerUrl && trackerToken);
+  if (!gaReady && !trackerReady) return;
+  // The internal tracker must receive the order number even when GA is not configured
+  // or the GA hit is suppressed (e.g. no _ga client_id because of an ad blocker).
+  const due = [
+    ...(gaReady ? [{ status: 'PENDING' }] : []),
+    ...(trackerReady ? [{ trackedAt: null, status: { in: ['PENDING', 'SENT', 'SUPPRESSED'] } }] : []),
+  ];
+  const rows = await db.analyticsPurchase.findMany({ where: { AND: [{ OR: due }, { OR: [{ lockedUntil: null }, { lockedUntil: { lt: new Date() } }] }] }, take: 20, orderBy: { createdAt: 'asc' } });
   for (const row of rows) {
     const lease = crypto.randomUUID();
     const claim = await db.analyticsPurchase.updateMany({ where: { id: row.id, status: row.status, OR: [{ lockedUntil: null }, { lockedUntil: { lt: new Date() } }] }, data: { lease, lockedUntil: new Date(Date.now() + 120000), attempts: { increment: 1 } } });
     if (!claim.count) continue;
     try {
       const payload = typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload;
-      if (!row.sentAt) {
+      const trackerAllowed = Boolean(payload.visitor_id) && (row.status !== 'SUPPRESSED' || payload.consent?.analytics_storage === 'granted');
+      if (trackerReady && !row.trackedAt && !trackerAllowed) {
+        // Nothing to sync for this visitor; close the tracker step so the row leaves the queue.
+        await db.analyticsPurchase.updateMany({ where: { id: row.id, lease }, data: { trackedAt: new Date(), lockedUntil: null, lease: null, lastError: 'Tracker sync skipped (no consented visitor)' } });
+        continue;
+      }
+      if (row.status === 'PENDING' && gaReady && !row.sentAt) {
       const response = await fetcher(`https://www.google-analytics.com/mp/collect?measurement_id=${encodeURIComponent(measurement)}&api_secret=${encodeURIComponent(secret)}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),
         body: JSON.stringify({ client_id: payload.client_id, consent: { ad_user_data: payload.consent.ad_user_data === 'granted' ? 'GRANTED' : 'DENIED', ad_personalization: payload.consent.ad_personalization === 'granted' ? 'GRANTED' : 'DENIED' }, events: [{ name: 'purchase', params: payload.params }] }),
@@ -54,7 +68,7 @@ async function flushPurchases(db, fetcher = fetch) {
       if (!response.ok) throw new Error(`GA transport HTTP ${response.status}`);
       await db.analyticsPurchase.updateMany({ where: { id: row.id, lease }, data: { sentAt: new Date() } });
       }
-      if (trackerUrl && trackerToken && !row.trackedAt && payload.visitor_id) {
+      if (trackerReady && !row.trackedAt && trackerAllowed) {
         const tracked = await fetcher(`${trackerUrl.replace(/\/$/, '')}/api/events/confirmed-purchase`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${trackerToken}` }, signal: AbortSignal.timeout(15000),
           body: JSON.stringify({ visitorId: payload.visitor_id, eventParams: { ...payload.params, order_id: payload.order_id, order_number: payload.order_number } }),
@@ -62,7 +76,8 @@ async function flushPurchases(db, fetcher = fetch) {
         if (!tracked.ok) throw new Error('Internal purchase sync failed');
         await db.analyticsPurchase.updateMany({ where: { id: row.id, lease }, data: { trackedAt: new Date() } });
       }
-      await db.analyticsPurchase.updateMany({ where: { id: row.id, lease }, data: { status: 'SENT', sentAt: new Date(), lockedUntil: null, lease: null, lastError: null } });
+      const gaDone = row.status === 'SENT' || (row.status === 'PENDING' && gaReady);
+      await db.analyticsPurchase.updateMany({ where: { id: row.id, lease }, data: { ...(gaDone ? { status: 'SENT', sentAt: row.sentAt || new Date() } : {}), lockedUntil: null, lease: null, lastError: null } });
     } catch (error) {
       // Keep the same transaction_id on every retry; a timeout may have reached GA.
       await db.analyticsPurchase.updateMany({ where: { id: row.id, lease }, data: { lockedUntil: new Date(Date.now() + Math.min(3600000, 60000 * (row.attempts + 1))), lease: null, lastError: error.name === 'TimeoutError' ? 'Transport timeout' : 'Transport failed' } });

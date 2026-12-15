@@ -103,6 +103,9 @@ export const useProgressTracking = ({
       resetTrackingState(activeStep);
     }
 
+    // Re-renders (config load, package/consent refresh) must not log the same step again.
+    if (prevStepRef.current === activeStep) return;
+
     const now = Date.now();
     const prevStep = prevStepRef.current;
 
