@@ -3295,7 +3295,7 @@ const processSuccessfulCapOrder = async (tempOrderId, orderDataOverride = null) 
         installmentDetails: installmentDetailsStr,
       },
     });
-      await queuePurchase(tx, createdOrder, orderData);
+      await queuePurchase(tx, createdOrder, { ...orderData, paymentRef: tempOrderId });
       await tx.$executeRaw`DELETE FROM TempOrder WHERE id = ${tempOrderId}`;
       return createdOrder;
     });
@@ -4286,7 +4286,16 @@ const getSessionDetails = async (req, res) => {
       const amountTotal = invoiceData.amount || Math.round((tempOrderData?.finalPrice || 0) * 100);
       const currency = (invoiceData.currency || tempOrderData?.currency || 'DKK').toLowerCase();
       const customerEmail = invoiceData.customer?.email || tempOrderData?.email || tempOrderData?.customerDetails?.email || '';
-      const orderNumber = tempOrderData?.orderNumber || targetId;
+      // After the webhook finalizes the order, TempOrder is gone. Resolve the real order number
+      // (CAP-...) instead of returning the payment UUID, which the customer and tracking would see.
+      let orderNumber = tempOrderData?.orderNumber || existingOrder?.orderNumber || null;
+      if (!orderNumber) {
+        const receipt = await prisma.paymentReceiptLog.findFirst({
+          where: { transactionId: targetId, orderType: 'CAP_ORDER' },
+          select: { orderNumber: true },
+        }).catch(() => null);
+        orderNumber = receipt?.orderNumber || targetId;
+      }
 
       return res.json({
         id: targetId,

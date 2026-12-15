@@ -10,6 +10,9 @@ function buildPurchase(order, source = {}) {
     visitor_id: source.visitorId || null,
     order_id: order.id === undefined ? null : String(order.id),
     order_number: order.orderNumber,
+    // Payment session ID (Flatpay checkout UUID / Stripe session) lets the tracker merge the row
+    // that older success pages recorded under it, instead of counting the order twice.
+    payment_ref: source.paymentRef ? String(source.paymentRef) : null,
     consent: analytics.consent || {},
     params: {
       transaction_id: order.orderNumber, value, currency: (order.currency || 'DKK').toUpperCase(),
@@ -71,7 +74,7 @@ async function flushPurchases(db, fetcher = fetch) {
       if (trackerReady && !row.trackedAt && trackerAllowed) {
         const tracked = await fetcher(`${trackerUrl.replace(/\/$/, '')}/api/events/confirmed-purchase`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${trackerToken}` }, signal: AbortSignal.timeout(15000),
-          body: JSON.stringify({ visitorId: payload.visitor_id, eventParams: { ...payload.params, order_id: payload.order_id, order_number: payload.order_number } }),
+          body: JSON.stringify({ visitorId: payload.visitor_id, eventParams: { ...payload.params, order_id: payload.order_id, order_number: payload.order_number, ...(payload.payment_ref ? { payment_ref: payload.payment_ref } : {}) } }),
         });
         if (!tracked.ok) throw new Error('Internal purchase sync failed');
         await db.analyticsPurchase.updateMany({ where: { id: row.id, lease }, data: { trackedAt: new Date() } });
