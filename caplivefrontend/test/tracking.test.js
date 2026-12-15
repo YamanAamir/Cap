@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeContext, buildAnalyticsEvent, isTrustedFrameMessage, classifyFrameFailure, purchaseFromSession } from '../src/lib/trackingContract.js';
+import { normalizeContext, buildAnalyticsEvent, isTrustedFrameMessage, classifyFrameFailure } from '../src/lib/trackingContract.js';
 
 test('all education and package combinations retain explicit choices', () => {
   for (const education of ['STX', 'HHX', 'HTX', 'HF', 'GUX', 'EUX', 'EUD', 'STU', 'Landmand', 'sosuhjælper']) {
@@ -37,13 +37,4 @@ test('only the active iframe and its exact origin can report errors', () => {
   assert.equal(isTrustedFrameMessage({ source, origin: 'https://playcanv.as' }, frame), true);
   assert.equal(isTrustedFrameMessage({ source: {}, origin: 'https://playcanv.as' }, frame), false);
   assert.equal(isTrustedFrameMessage({ source, origin: 'https://evil.example' }, frame), false);
-});
-
-test('purchase requires explicit server confirmation, stable order ID and valid value', () => {
-  assert.equal(purchaseFromSession({ amount_total: 10000 }), null);
-  assert.equal(purchaseFromSession({ payment_status: 'unpaid', amount_total: 10000 }), null);
-  const verified = { purchase_confirmed: true, payment_status: 'paid', amount_total: 0, currency: 'dkk', metadata: { orderNumber: 'CAP-1', program: 'GUX', packageName: 'premium' } };
-  assert.equal(purchaseFromSession(verified).transaction_id, 'CAP-1');
-  assert.equal(purchaseFromSession(verified).value, 0);
-  assert.equal(purchaseFromSession({ ...verified, amount_total: -1 }), null);
 });

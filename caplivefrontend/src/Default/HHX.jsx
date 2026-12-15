@@ -1,8 +1,9 @@
+import defaultRosette from '../assets/rosent/gold blue.webp';
 const HHX = {
   KOKARDE: {
         Emblem: { name: 'Guld', value: 'Guld', color: '#FCD34D' },
         Kokarde: "Signature",
-        "Roset farve": { name: 'Royal blå', value: '#7F1D1D', img: '/studentlife/src/assets/rosent/gold%20blue.webp' },
+        "Roset farve": { name: 'Royal blå', value: '#7F1D1D', img: defaultRosette },
         Type: "HHX Guld"
       },
       UDDANNELSESBÅND: {

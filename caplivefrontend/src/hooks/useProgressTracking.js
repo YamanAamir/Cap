@@ -49,7 +49,7 @@ export const useProgressTracking = ({
   }, []);
 
   useEffect(() => {
-    const changed = () => { resetTrackingState(activeStep); setConsentRevision(value => value + 1); };
+    const changed = event => { if (event.detail?.changed === false) return; resetTrackingState(activeStep); setConsentRevision(value => value + 1); };
     window.addEventListener('studentlife:consent_changed', changed);
     return () => window.removeEventListener('studentlife:consent_changed', changed);
   }, [activeStep, resetTrackingState]);
@@ -134,6 +134,7 @@ export const useProgressTracking = ({
       step_name: activeStep,
       step_index: stepNumber,
       total_steps: totalSteps,
+      all_steps: effectiveSteps,
       previous_step: prevStep || null,
       time_spent_on_previous_step: timeSpentOnPrev,
       total_time_spent: totalTime,

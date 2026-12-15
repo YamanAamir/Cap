@@ -1,8 +1,9 @@
+import defaultRosette from '../assets/rosent/laalgold.webp';
 const EUX = {
   KOKARDE: {
     Emblem: { name: 'Guld', value: 'Guld', color: '#FCD34D' },
     Kokarde: "Signature",
-    "Roset farve": { name: 'Rød', value: 'EudRed', img: '/studentlife/src/assets/rosent/laalgold.webp' },
+    "Roset farve": { name: 'Rød', value: 'EudRed', img: defaultRosette },
     Type: "EUX Guld"
   },
   UDDANNELSESBÅND: {

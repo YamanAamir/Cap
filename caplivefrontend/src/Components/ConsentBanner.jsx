@@ -1,10 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { updateConsent } from '../lib/consent';
 
 export default function ConsentBanner() {
   const [open, setOpen] = useState(() => {
     try { return !localStorage.getItem('studentlife_consent_v1'); } catch { return true; }
   });
+  useEffect(() => {
+    const updated = () => setOpen(false);
+    window.addEventListener('studentlife:consent_changed', updated);
+    return () => window.removeEventListener('studentlife:consent_changed', updated);
+  }, []);
   const choose = (analytics, marketing) => {
     updateConsent({ analytics, marketing });
     setOpen(false);

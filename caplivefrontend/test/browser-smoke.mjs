@@ -41,14 +41,20 @@ try {
     errors.length = 0;
     await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 });
     await send('Page.navigate', { url: `http://127.0.0.1:5179/studentlife/?program=gux&package=premium&market=GL` });
-    await new Promise(r => setTimeout(r, 2500));
+    for (let attempt=0; attempt<30; attempt++) {
+      const ready = await send('Runtime.evaluate', { expression: "Boolean(window.studentlifeUpdateConsent && document.querySelector('#root')?.innerText.length)", returnByValue: true });
+      if (ready.result.value) break;
+      await new Promise(r=>setTimeout(r,500));
+    }
     await send('Runtime.evaluate', { expression: `window.studentlifeUpdateConsent?.({analytics:true,marketing:false})` });
     await new Promise(r => setTimeout(r, 2500));
     const state = await send('Runtime.evaluate', { expression: `JSON.stringify({root:document.querySelector('#root').innerText.length,events:(window.dataLayer||[]).filter(x=>x.event).map(x=>x.event),iframes:[...document.querySelectorAll('iframe')].map(x=>x.src)})`, returnByValue: true });
     const value = JSON.parse(state.result.value);
+    if (value.root <= 30 || errors.length) console.log(JSON.stringify({width,value,errors,calls: calls.map(c=>c.url).slice(-12)},null,2));
     assert.ok(value.root > 30, 'App renders');
     assert.deepEqual(errors, [], 'No browser exceptions');
     assert.ok(!value.events.some(e => e.endsWith('iframe_crash')), 'Ready mock iframe is not a crash');
+    assert.ok(!value.events.some(e => e.endsWith('configurator_option_selected')), 'Defaults are not customer design choices');
     const shot = await send('Page.captureScreenshot', { format: 'png' });
     await writeFile(`${output}/configurator-${width}.png`, Buffer.from(shot.data, 'base64'));
     results.push({ width, ...value, errors: [...errors] });

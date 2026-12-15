@@ -1,3 +1,4 @@
+const { isConfirmedPayment } = require('../services/paymentStatus');
 const { queuePurchase } = require('../services/purchaseAnalytics');
 const prisma = require("../utils/prisma");
 const { extractOrderField } = require('../utils/helpers');
@@ -3910,7 +3911,6 @@ const stripePayment = async (req, res) => {
     selectedOptions,
     totalPrice,
     currency,
-    orderNumber,
     orderDate,
     email,
     packageName,
@@ -3920,7 +3920,9 @@ const stripePayment = async (req, res) => {
     installmentPlanId,
   } = req.body;
 
+  const orderNumber = `CAP-${require('node:crypto').randomUUID()}`;
   try {
+    if (!Number.isFinite(Number(totalPrice)) || Number(totalPrice) < 0) return res.status(400).json({ message: 'Invalid order total' });
     const { upsertCustomerFromOrder, applyDiscountCode } = require('../services/core.service');
 
     const customer = await upsertCustomerFromOrder(customerDetails, email);
@@ -3977,6 +3979,7 @@ const stripePayment = async (req, res) => {
       INSERT INTO TempOrder (id, orderData) 
       VALUES (${tempOrderId}, ${JSON.stringify({
       ...req.body,
+      orderNumber,
       isInstallment: validatedIsInstallment,
       customerId: customer.id,
       finalPrice,
@@ -4261,7 +4264,7 @@ const getSessionDetails = async (req, res) => {
       const session = await stripe.checkout.sessions.retrieve(targetId, {
         expand: ["line_items", "payment_intent.payment_method"],
       });
-      return res.json({ ...session, purchase_confirmed: session.payment_status === 'paid', analytics_owner: 'server' });
+      return res.json({ ...session, purchase_confirmed: isConfirmedPayment('stripe', session), analytics_owner: 'server' });
     }
 
     // 4. Try looking up in Frisbii API (as invoice or charge handle)
@@ -4271,7 +4274,7 @@ const getSessionDetails = async (req, res) => {
 
     if (invoiceData) {
       // If invoice is settled/authorized and order is still in TempOrder, finalize now as a safety net
-      if (invoiceData.state === 'settled' && tempOrderData) {
+      if (isConfirmedPayment('frisbii', invoiceData) && tempOrderData) {
         try {
           const created = await processSuccessfulCapOrder(targetId, tempOrderData);
           if (created) existingOrder = created;
@@ -4287,8 +4290,8 @@ const getSessionDetails = async (req, res) => {
 
       return res.json({
         id: targetId,
-        payment_status: invoiceData.state === 'settled' ? 'paid' : 'unpaid',
-        purchase_confirmed: invoiceData.state === 'settled',
+        payment_status: isConfirmedPayment('frisbii', invoiceData) ? 'paid' : 'unpaid',
+        purchase_confirmed: isConfirmedPayment('frisbii', invoiceData),
         analytics_owner: 'server',
         customer_email: customerEmail,
         amount_total: amountTotal,
@@ -4377,7 +4380,7 @@ const getSessionDetails = async (req, res) => {
     const session = await stripe.checkout.sessions.retrieve(targetId, {
       expand: ["line_items", "payment_intent.payment_method"],
     });
-    return res.json({ ...session, purchase_confirmed: session.payment_status === 'paid', analytics_owner: 'server' });
+    return res.json({ ...session, purchase_confirmed: isConfirmedPayment('stripe', session), analytics_owner: 'server' });
   } catch (err) {
     console.error("Error in getSessionDetails:", err);
     res.status(500).json({ error: err.message });
@@ -4496,7 +4499,7 @@ const stripeWebhook = async (req, res) => {
 
   if (['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(event.type)) {
     const session = event.data.object;
-    if (session.payment_status !== 'paid') return res.json({ received: true });
+    if (!isConfirmedPayment('stripe', session)) return res.json({ received: true });
 
     if (session.metadata && session.metadata.isWebshop === 'true') {
       const { handleWebshopCheckoutSuccess } = require('./webshop.controller');

@@ -45,7 +45,7 @@ import { getTilbehorForTier, syncTilbehorToIframes } from "../utils/tilbehorDefa
 import { sendToActiveIframe } from "../utils/iframeMessenger";
 import { useProgressTracking } from "../hooks/useProgressTracking";
 import { pushEvent, identifyVisitor } from "../lib/tracking";
-import { getDesignContext, markDesignStarted } from '../lib/designContext';
+import { getDesignContext, markDesignStarted, takePackageSelection } from '../lib/designContext';
 import { analyticsAllowed } from '../lib/consent';
 import { isTrustedFrameMessage, classifyFrameFailure } from '../lib/trackingContract';
 import { getActiveIframe } from '../utils/iframeMessenger';
@@ -188,6 +188,8 @@ const StudentDashboard = () => {
     const start = () => {
       if (!analyticsAllowed()) return;
       const { first, context } = markDesignStarted();
+      const packageSelection = takePackageSelection();
+      if (packageSelection) pushEvent('package_selected', { ...packageSelection, package_selection_source: 'explicit_query' });
       if (first) {
         identifyVisitor('graduation_cap', 'gradcap_configurator', { educationType: context.education_type, package: context.cap_package });
         pushEvent('configurator_started', context);
@@ -253,10 +255,11 @@ const StudentDashboard = () => {
     }
   };
 
+  const restoredDesignRef = useRef(false);
   const [selectedOptions, setSelectedOptions] = useState(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(`cap_design_${getDesignContext().design_id}`));
-      if (saved && typeof saved === 'object') return saved;
+      if (saved && typeof saved === 'object') { restoredDesignRef.current = true; return saved; }
     } catch { /* use defaults when storage is unavailable */ }
     return initialoption();
   });
@@ -304,10 +307,6 @@ const StudentDashboard = () => {
   });
 
   const prevPackageKeyRef = useRef(null);
-  const restoredDesignRef = useRef(false);
-  useEffect(() => {
-    try { restoredDesignRef.current = Boolean(sessionStorage.getItem(`cap_design_${getDesignContext().design_id}`)); } catch { /* optional recovery */ }
-  }, []);
 
   useEffect(() => {
     if (!isAppReady) return;
@@ -569,12 +568,26 @@ const StudentDashboard = () => {
     program,
   });
 
+  const userActionRef = useRef(false);
+  useEffect(() => {
+    const capture = event => {
+      if (!event.isTrusted) return;
+      const inPanel = ['desktop-config-panel', 'mobile-config-panel'].some(id => document.getElementById(id)?.contains(event.target));
+      if (!inPanel) return;
+      userActionRef.current = true;
+      queueMicrotask(() => { userActionRef.current = false; });
+    };
+    const events = ['click', 'change', 'input', 'keydown'];
+    events.forEach(name => document.addEventListener(name, capture, true));
+    return () => events.forEach(name => document.removeEventListener(name, capture, true));
+  }, []);
+
   // Generic handler for all option changes
   const handleOptionChange = useCallback((section, keyOrValue, maybeValue) => {
     // Personal embroidery text and uploaded photos are never analytics values.
     const key = typeof keyOrValue === 'string' ? keyOrValue : 'selection';
-    const sensitive = /broder|billede|tekst|navn|skole/i.test(key) || section === 'BRODERI';
-    pushEvent('configurator_option_selected', {
+    const sensitive = /broder|billede|tekst|text|navn|skole|gravering|line|quote/i.test(key) || section === 'BRODERI';
+    if (userActionRef.current) pushEvent('configurator_option_selected', {
       section, option_key: key,
       option_value: sensitive || typeof maybeValue === 'object' ? 'customized' : String(maybeValue ?? 'selected').slice(0, 80),
     });

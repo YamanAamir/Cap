@@ -1,8 +1,9 @@
+import defaultRosette from '../assets/rosent/kaalagold.webp';
 const Pædagog = {
   KOKARDE: {
     Emblem: { name: 'Guld', value: 'Guld', color: '#FCD34D' },
     Kokarde: "Signature",
-    "Roset farve": { name: 'Sort', value: 'PSort', img: '/studentlife/src/assets/rosent/kaalagold.webp' },
+    "Roset farve": { name: 'Sort', value: 'PSort', img: defaultRosette },
     Type: "pædagog Guld"
   },
   UDDANNELSESBÅND: {

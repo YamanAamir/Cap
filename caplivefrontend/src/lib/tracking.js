@@ -30,7 +30,11 @@ export function getTrackingSocket() {
   return trackingSocket;
 }
 window.addEventListener('studentlife:consent_changed', () => {
-  if (!analyticsAllowed()) { trackingSocket?.disconnect(); trackingSocket = null; visitorId = undefined; }
+  if (!analyticsAllowed()) {
+    trackingSocket?.disconnect(); trackingSocket = null; visitorId = undefined;
+    document.cookie = 'studentlife_visitor_id=; max-age=0; path=/';
+    if (window.location.hostname === 'studentlife.dk' || window.location.hostname.endsWith('.studentlife.dk')) document.cookie = 'studentlife_visitor_id=; max-age=0; path=/; domain=.studentlife.dk';
+  }
 });
 async function post(path, payload, attempt = 0) {
   const base = getApiBaseUrl();
@@ -70,7 +74,9 @@ export function pushEvent(eventName, params = {}, sourceApp = 'gradcap_configura
   if (owner !== 'gtm') window.gtag?.('event', canonicalName, { ...safeParams, ...ecommerce, send_to: import.meta.env.VITE_GA4_MEASUREMENT_ID || 'G-0B3RT38RHL' });
   void post('/api/events/track', {
     visitorId: getOrCreateVisitorId(), eventName: canonicalName, sourceApp,
-    eventParams: { ...safeParams, ...ecommerce, package: event.cap_package, program: event.education_type },
+    eventParams: { ...safeParams, ...ecommerce, package: event.cap_package, program: event.education_type,
+      ...Object.fromEntries(['visited_steps', 'all_steps', 'time_per_step', 'skipped_steps'].filter(key => params[key] !== undefined).map(key => [key, params[key]])),
+    },
     analyticsOwner: 'browser', consent: getConsent(),
   });
   return true;

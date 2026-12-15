@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Printer, Download, Mail, CheckCircle, Package, Star, User, CreditCard, ArrowLeft, ArrowRight, Loader2, ShoppingCart, Settings, Tag } from 'lucide-react';
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js/pure";
 import { useRef } from 'react';
 import { pushEvent, identifyVisitor, getOrCreateVisitorId } from '../lib/tracking';
 import { getDesignContext } from '../lib/designContext';
@@ -9,10 +9,10 @@ import { captureCapViews } from '../utils/capCapture';
 import { validateDiscountCode, getDiscountSettings } from '../services/marketing.api';
 
 ////////Production Student Life////////
-const stripePromise = loadStripe("pk_live_51S0HgIFDBW3pcErGOmI6vsVCXStMih46KJXjrOiFHppAj6h0tHOp4zDYMoLyTQn7Uk99pePatnCFrqLh6AAblGa300Wm8qbiRe");
+const getStripe = () => loadStripe("pk_live_51S0HgIFDBW3pcErGOmI6vsVCXStMih46KJXjrOiFHppAj6h0tHOp4zDYMoLyTQn7Uk99pePatnCFrqLh6AAblGa300Wm8qbiRe");
 
 ////////DEV Student Life////////
-// const stripePromise = loadStripe("pk_test_51S0HgS2ZnQzLDaK40M9tlj1n72wtQNsUNhG986xbE6bfHxWmFfOMJfWGAbg4QrAlFtnhVCtOajoIqUbRgSBnRnkb00iMo1bD1o");
+// const getStripe = () => loadStripe("pk_test_51S0HgS2ZnQzLDaK40M9tlj1n72wtQNsUNhG986xbE6bfHxWmFfOMJfWGAbg4QrAlFtnhVCtOajoIqUbRgSBnRnkb00iMo1bD1o");
 
 import { getBaseUrl } from '../services/marketing.api';
 
@@ -602,7 +602,7 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
 
       // 2️⃣ Stripe client-side redirect fallback
       if (sessionId) {
-        const stripe = await stripePromise;
+        const stripe = await getStripe();
         if (stripe) {
           await stripe.redirectToCheckout({ sessionId });
           return;

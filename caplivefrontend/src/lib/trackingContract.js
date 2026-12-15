@@ -42,19 +42,3 @@ export function classifyFrameFailure(type) {
   if (['runtime_crash', 'webgl_context_lost'].includes(type)) return 'iframe_crash';
   return 'iframe_error';
 }
-
-export function purchaseFromSession(data) {
-  if (!data?.purchase_confirmed || data.payment_status !== 'paid') return null;
-  const transactionId = data.metadata?.orderNumber;
-  const amount = data.order_amount_total ?? data.amount_total;
-  if (!transactionId || typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || !/^[a-z]{3}$/i.test(data.currency || '')) return null;
-  return {
-    transaction_id: transactionId, order_ref: transactionId, value: amount / 100,
-    currency: data.currency.toUpperCase(), ...normalizeContext(data.metadata),
-    payment_type: data.payment_method || undefined,
-    payment_plan: data.is_installment ? 'installment' : 'full',
-    discount: (data.discount_amount || 0) / 100,
-    coupon: data.coupon || undefined,
-    items: [{ item_id: 'student_cap', item_name: 'Studenterhue', price: amount / 100, quantity: 1 }],
-  };
-}

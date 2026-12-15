@@ -8,11 +8,13 @@ function buildPurchase(order, source = {}) {
   return {
     client_id: /^\d+\.\d+$/.test(String(analytics.client_id || '')) ? String(analytics.client_id) : null,
     visitor_id: source.visitorId || null,
+    order_id: order.id === undefined ? null : String(order.id),
+    order_number: order.orderNumber,
     consent: analytics.consent || {},
     params: {
       transaction_id: order.orderNumber, value, currency: (order.currency || 'DKK').toUpperCase(),
       design_id: analytics.design_id, education_type: analytics.education_type || order.program?.toUpperCase(),
-      cap_package: analytics.cap_package || pkg, market: analytics.market,
+      cap_package: analytics.cap_package, market: analytics.market,
       payment_type: source.gateway, payment_plan: source.isInstallment ? 'installment' : 'full',
       discount: Number(source.discountAmount || 0), coupon: source.discountRecord?.code,
       session_id: analytics.session_id,
@@ -55,7 +57,7 @@ async function flushPurchases(db, fetcher = fetch) {
       if (trackerUrl && trackerToken && !row.trackedAt && payload.visitor_id) {
         const tracked = await fetcher(`${trackerUrl.replace(/\/$/, '')}/api/events/confirmed-purchase`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${trackerToken}` }, signal: AbortSignal.timeout(15000),
-          body: JSON.stringify({ visitorId: payload.visitor_id, eventParams: payload.params }),
+          body: JSON.stringify({ visitorId: payload.visitor_id, eventParams: { ...payload.params, order_id: payload.order_id, order_number: payload.order_number } }),
         });
         if (!tracked.ok) throw new Error('Internal purchase sync failed');
         await db.analyticsPurchase.updateMany({ where: { id: row.id, lease }, data: { trackedAt: new Date() } });

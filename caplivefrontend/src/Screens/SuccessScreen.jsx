@@ -1,10 +1,11 @@
+import { finishDesign } from '../lib/designContext';
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CheckCircle, ShoppingCart, FileText } from "lucide-react";
 
 
 
-const SuccessScreen = ({ onContinueConfiguring, handleResetModal, onClose }) => {
+const SuccessScreen = ({ handleResetModal, onClose }) => {
   const [searchParams] = useSearchParams();
   const [session, setSession] = useState(null);
   const [error, setError] = useState(null);
@@ -33,9 +34,9 @@ const SuccessScreen = ({ onContinueConfiguring, handleResetModal, onClose }) => 
         setSession(data);
         
         // Purchases are emitted by the confirmed-payment backend outbox, never a page visit.
-        if (!data.purchase_confirmed || data.payment_status !== 'paid') {
+        if (!data.purchase_confirmed) {
           setError('Betalingen er endnu ikke bekr?ftet. Kontroll?r betalingsstatus og pr?v igen.');
-        }
+        } else finishDesign();
 
       } catch (err) {
         console.error("Error fetching checkout session:", err);

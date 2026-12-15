@@ -1,8 +1,9 @@
+import defaultRosette from '../assets/rosent/red gold.webp';
 const STX = {
   KOKARDE: {
     Emblem: { name: 'Guld', value: 'Guld', color: '#FCD34D' },
     Kokarde: "Signature",
-    "Roset farve": { name: 'Bordeaux', value: '#7F1D1D', img: '/studentlife/src/assets/rosent/red%20gold.webp' },
+    "Roset farve": { name: 'Bordeaux', value: '#7F1D1D', img: defaultRosette },
     Type: "STX Guld"
   },
   UDDANNELSESBÅND: {

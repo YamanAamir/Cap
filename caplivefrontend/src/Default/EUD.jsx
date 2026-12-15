@@ -1,8 +1,9 @@
+import defaultRosette from '../assets/rosent/purplegold.webp';
 const EUD = {
   KOKARDE: {
     Emblem: { name: 'Guld', value: 'Guld', color: '#FCD34D' },
     Kokarde: "Signature",
-    "Roset farve": { name: 'Purple', value: '#DC26266', img: '/studentlife/src/assets/rosent/purplegold.webp' },
+    "Roset farve": { name: 'Purple', value: '#DC26266', img: defaultRosette },
     Type: "EUD Guld"
   },
   UDDANNELSESBÅND: {

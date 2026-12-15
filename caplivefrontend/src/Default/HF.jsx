@@ -1,8 +1,9 @@
+import defaultRosette from '../assets/rosent/lightbluegold.webp';
 const HF = {
   KOKARDE: {
     Emblem: { name: 'Guld', value: 'Guld', color: '#FCD34D' },
     Kokarde: "Signature",
-    "Roset farve": { name: 'Light blå', value: '#7F1D1D', img: '/studentlife/src/assets/rosent/lightbluegold.webp' },
+    "Roset farve": { name: 'Light blå', value: '#7F1D1D', img: defaultRosette },
     Type: "HF Guld"
   },
   UDDANNELSESBÅND: {
