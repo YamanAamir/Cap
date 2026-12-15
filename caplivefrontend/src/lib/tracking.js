@@ -13,64 +13,6 @@ const generateUUID = () => {
   });
 };
 
-const DESIGN_ID_STORAGE_KEY = 'studentlife_gradcap_design_id';
-
-export const createDesignId = () => {
-  const designId = generateUUID();
-  try {
-    sessionStorage.setItem(DESIGN_ID_STORAGE_KEY, designId);
-  } catch {
-    return designId;
-  }
-  return designId;
-};
-
-export const getOrCreateDesignId = () => {
-  try {
-    let designId = sessionStorage.getItem(DESIGN_ID_STORAGE_KEY);
-    if (!designId) {
-      designId = createDesignId();
-    }
-    return designId;
-  } catch {
-    return generateUUID();
-  }
-};
-
-export const normalizeEducationType = (value) => {
-  if (typeof value !== 'string' || !value.trim()) return undefined;
-  const normalized = value.trim().toUpperCase()
-    .replace(/Æ/g, 'AE')
-    .replace(/Ø/g, 'OE')
-    .replace(/Å/g, 'AA')
-    .replace(/[\s_-]/g, '');
-  const aliases = {
-    FRISOR: 'FRISOER',
-    SOSUHJALPER: 'SOSUHJAELPER',
-    PADAGOG: 'PAEDAGOG',
-    ERNARINGSASSISTENT: 'ERNAERINGSASSISTENT',
-  };
-  return aliases[normalized] || normalized;
-};
-
-export const normalizeCapPackage = (value) => {
-  if (typeof value !== 'string' || !value.trim()) return undefined;
-  const normalized = value.trim().toLowerCase().replace(/[\s_-]/g, '');
-  if (normalized.includes('premium')) return 'premium';
-  if (normalized.includes('luksus')) return 'luksus';
-  if (normalized.includes('standard')) return 'standard';
-  if (normalized.includes('basic')) return 'basic';
-  return normalized;
-};
-
-export const normalizeDesignMarket = (value) => {
-  if (typeof value !== 'string' || !value.trim()) return undefined;
-  const normalized = value.trim().toLowerCase();
-  if (normalized === 'danmark' || normalized === 'denmark') return 'Denmark';
-  if (normalized === 'grønland' || normalized === 'greenland') return 'Greenland';
-  return value.trim();
-};
-
 let cachedVisitorId = null;
 
 export const setVisitorId = (newVisitorId) => {
@@ -333,10 +275,8 @@ export const pushEvent = (eventName, params = {}, sourceApp = '') => {
 
   // 2. Send to GA4 / Google Ads when available
   if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
-    const debugMode = new URLSearchParams(window.location.search).get('ga_debug') === '1';
     window.gtag('event', eventName, {
       ...params,
-      ...(debugMode ? { debug_mode: true } : {}),
       event_category: sourceApp || 'website'
     });
   }
@@ -346,18 +286,7 @@ export const pushEvent = (eventName, params = {}, sourceApp = '') => {
     visitorId,
     eventName,
     eventParams: params,
-    sourceApp,
-    frontendGa4MeasurementIds: typeof document === 'undefined'
-      ? []
-      : Array.from(document.querySelectorAll('script[src*="googletagmanager.com/gtag/js"]'))
-        .map((script) => {
-          try {
-            return new URL(script.src).searchParams.get('id');
-          } catch {
-            return null;
-          }
-        })
-        .filter((id) => id?.startsWith('G-'))
+    sourceApp
   };
 
   const socket = getTrackingSocket();

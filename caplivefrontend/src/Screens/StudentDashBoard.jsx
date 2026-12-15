@@ -23,7 +23,7 @@ import Accessories from "../Components/Accessories";
 import Size from "../Components/Size";
 import Bows from "../Components/Bows";
 import QuoteModal from "../Components/Modal";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
 
 import HHX from "../Default/HHX";
@@ -42,11 +42,9 @@ import pædagog from "../Default/pædagog";
 import pau from "../Default/pau";
 import ernæringsassistent from "../Default/ernæringsassistent";
 import { getTilbehorForTier, syncTilbehorToIframes } from "../utils/tilbehorDefaults";
-import { sendToActiveIframe, getActiveIframeId, isDesktopDevice } from "../utils/iframeMessenger";
+import { sendToActiveIframe, getActiveIframeId } from "../utils/iframeMessenger";
 import { useProgressTracking } from "../hooks/useProgressTracking";
-import {
-  pushEvent,
-} from "../lib/tracking";
+import { pushEvent } from "../lib/tracking";
 
 // The logo PNG has a lot of transparent padding (ink sits low in the image).
 // Crop to the ink box so the mark is perfectly centred wherever it is used.
@@ -125,7 +123,6 @@ const StudentDashboard = () => {
   {/* jjjjjjjjjjjj */ }
   const activeMenuRef = useRef(activeMenu);
   useEffect(() => { activeMenuRef.current = activeMenu; }, [activeMenu]);
-  const sentGroupKeys = useRef(new Set());
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -181,11 +178,10 @@ const StudentDashboard = () => {
   const rawProgram = searchParams.get("program");
   const program = programFixMap[rawProgram] ?? rawProgram;
 
-  const explicitPackage = searchParams.get("package") || searchParams.get("pakke");
-  const rawPackageName = explicitPackage || "standard";
+  const rawPackageName = searchParams.get("package") || "standard";
   const packageName = rawPackageName;
 
-  const [isConfigOpen, setIsConfigOpen] = useState(true);
+  const [isConfigOpen] = useState(true);
   const [globalEmblem, setGlobalEmblem] = useState({
     name: "Guld",
     value: "Guld",
@@ -195,28 +191,8 @@ const StudentDashboard = () => {
   const [isIframeLoaded, setIsIframeLoaded] = useState(false);
   const [isModelLoaded, setIsModelLoaded] = useState(false);
   const [showBlurEffect, setShowBlurEffect] = useState(false);
-  const [extraCoverReset, setExtraCoverReset] = useState(false);
+  const [, setExtraCoverReset] = useState(false);
   const [sizeFlag, setSizeFlag] = useState(false);
-
-  // Custom manual full view capture logic
-  const [fullViewImages, setFullViewImages] = useState(null);
-  const [isCapturingFullView, setIsCapturingFullView] = useState(false);
-
-  const handleCaptureFullView = async () => {
-    setIsCapturingFullView(true);
-    console.log('Requesting screenshots from PlayCanvas...');
-
-    try {
-      const capCapture = await import('../utils/capCapture');
-      const images = await capCapture.captureCapViews();
-      console.log('Successfully captured full view images from PlayCanvas:', images);
-      setFullViewImages(images);
-    } catch (err) {
-      console.error('Error capturing full view:', err);
-    } finally {
-      setIsCapturingFullView(false);
-    }
-  };
 
   const [errors, setErrors] = useState({});
 
@@ -369,7 +345,6 @@ const StudentDashboard = () => {
 
     // Track special case for SKYGGE lines
     let skyggeLinesSelected = false;
-    let blackBow = false;
 
     const standardPrices = dynamicConfig?.priceConfig?.['standard'] || {};
 
@@ -756,7 +731,7 @@ const StudentDashboard = () => {
         }
       }
       console.log(`✅ console.log proxy injected into ${activeId}`);
-    } catch (e) {
+    } catch {
       console.log(`ℹ️ Cross-origin iframe (${activeId}), proxy not possible — relying on postMessage`);
     }
   };
@@ -879,9 +854,6 @@ const StudentDashboard = () => {
           selectedOptions.UDDANNELSESBÅND?.Materiale || "bomuld"
         ).toLowerCase();
         const progKey = program?.toLowerCase();
-        const isProgBand = ["hhx", "htx", "stx", "hf", "eux", "eud"].includes(
-          progKey
-        );
         send(
           hb === progKey
             ? `UDDANNELSESBÅNDMateriale:${progKey}:${mat}`
@@ -1722,7 +1694,6 @@ const StudentDashboard = () => {
         selectedOptions={selectedOptions}
         price={calculateTotalPrice().toFixed(2)}
         packageName={packageName}
-        isPackageExplicit={Boolean(explicitPackage)}
         program={program} visibilityConfig={visibilityConfig} pakke={packageName}
         installmentPlan={matchingInstallmentPlan}
       />
