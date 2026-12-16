@@ -74,7 +74,7 @@ async function flushPurchases(db, fetcher = fetch) {
       if (trackerReady && !row.trackedAt && trackerAllowed) {
         const tracked = await fetcher(`${trackerUrl.replace(/\/$/, '')}/api/events/confirmed-purchase`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${trackerToken}` }, signal: AbortSignal.timeout(15000),
-          body: JSON.stringify({ visitorId: payload.visitor_id, eventParams: { ...payload.params, order_id: payload.order_id, order_number: payload.order_number, ...(payload.payment_ref ? { payment_ref: payload.payment_ref } : {}) } }),
+          body: JSON.stringify({ visitorId: payload.visitor_id, consent: payload.consent || {}, eventParams: { ...payload.params, order_id: payload.order_id, order_number: payload.order_number, ...(payload.payment_ref ? { payment_ref: payload.payment_ref } : {}) } }),
         });
         if (!tracked.ok) throw new Error('Internal purchase sync failed');
         await db.analyticsPurchase.updateMany({ where: { id: row.id, lease }, data: { trackedAt: new Date() } });

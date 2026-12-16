@@ -1,11 +1,28 @@
 // One browser delivery path; backend analytics forwarding is explicitly disabled.
 import { io } from 'socket.io-client';
-import { buildAnalyticsEvent } from './trackingContract.js';
+import { buildAnalyticsEvent, META_EVENTS, META_STANDARD_EVENTS, GOOGLE_ADS_EVENTS, pickInterest, buildAdParams, buildGoogleAdsParams, readMetaIds, buildAdUserData } from './trackingContract.js';
 import { getDesignContext } from './designContext.js';
 import { analyticsAllowed, getConsent } from './consent.js';
 
 let visitorId;
 let trackingSocket;
+// Non-personal interest summary from the tracking backend (intent level, top education/package).
+const INTEREST_KEY = 'studentlife_interest_v1';
+let interest;
+let sentUserProperties = '';
+const adsAllowed = () => getConsent().ad_storage === 'granted';
+function getInterest() {
+  if (interest === undefined && analyticsAllowed()) {
+    try { interest = pickInterest(JSON.parse(localStorage.getItem(INTEREST_KEY))); } catch { interest = null; }
+  }
+  return analyticsAllowed() ? interest : null;
+}
+function rememberInterest(next) {
+  const picked = pickInterest(next);
+  if (!picked || !analyticsAllowed()) return;
+  interest = picked;
+  try { localStorage.setItem(INTEREST_KEY, JSON.stringify(picked)); } catch { /* memory only */ }
+}
 export const getApiBaseUrl = () => import.meta.env.VITE_TRACKING_API_BASE || (import.meta.env.DEV ? 'http://localhost:3000' : '');
 export function getOrCreateVisitorId() {
   if (!visitorId && analyticsAllowed()) visitorId = document.cookie.match(/(?:^|; )studentlife_visitor_id=([^;]+)/)?.[1];
@@ -31,7 +48,8 @@ export function getTrackingSocket() {
 }
 window.addEventListener('studentlife:consent_changed', () => {
   if (!analyticsAllowed()) {
-    trackingSocket?.disconnect(); trackingSocket = null; visitorId = undefined;
+    trackingSocket?.disconnect(); trackingSocket = null; visitorId = undefined; interest = undefined; sentUserProperties = '';
+    try { localStorage.removeItem(INTEREST_KEY); } catch { /* nothing stored */ }
     document.cookie = 'studentlife_visitor_id=; max-age=0; path=/';
     if (window.location.hostname === 'studentlife.dk' || window.location.hostname.endsWith('.studentlife.dk')) document.cookie = 'studentlife_visitor_id=; max-age=0; path=/; domain=.studentlife.dk';
   }
@@ -41,7 +59,9 @@ async function post(path, payload, attempt = 0) {
   if (!base) return false;
   try {
     const response = await fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), keepalive: true });
-    if (response.ok) return true;
+    if (response.ok) {
+      try { return (await response.json()) || true; } catch { return true; }
+    }
     if (response.status < 500) return false;
   } catch { /* retry with the same event_id */ }
   if (attempt < 2 && analyticsAllowed()) {
@@ -70,14 +90,55 @@ export function pushEvent(eventName, params = {}, sourceApp = 'gradcap_configura
   window.dataLayer ||= [];
   window.dataLayer.push({ ecommerce: null });
   // In direct mode GTM receives a namespaced diagnostic event, never a second GA event.
-  window.dataLayer.push({ ...event, event: owner === 'gtm' ? canonicalName : `studentlife_${canonicalName}` });
-  if (owner !== 'gtm') window.gtag?.('event', canonicalName, { ...safeParams, ...ecommerce, send_to: import.meta.env.VITE_GA4_MEASUREMENT_ID || 'G-0B3RT38RHL' });
+  const known = getInterest();
+  window.dataLayer.push({ ...event, ...(known ? { visitor_interest: known } : {}), event: owner === 'gtm' ? canonicalName : `studentlife_${canonicalName}` });
+  if (owner !== 'gtm') {
+    // GA4 user properties let GA4 audiences (shared to Google Ads) use the visitor's interest.
+    const userProperties = { ...(known?.intent_level ? { intent_level: known.intent_level } : {}), ...(known?.product_interest ? { product_interest: known.product_interest } : {}),
+      ...((event.education_type || known?.top_education) ? { education_type: event.education_type || known.top_education } : {}),
+      ...((event.cap_package || known?.top_package) ? { cap_package: event.cap_package || known.top_package } : {}) };
+    if (known && JSON.stringify(userProperties) !== sentUserProperties) {
+      sentUserProperties = JSON.stringify(userProperties);
+      window.gtag?.('set', 'user_properties', userProperties);
+    }
+    window.gtag?.('event', canonicalName, { ...safeParams, ...ecommerce, send_to: import.meta.env.VITE_GA4_MEASUREMENT_ID || 'G-0B3RT38RHL' });
+  }
+  if (adsAllowed()) sendAdEvents(canonicalName, event, known, owner);
+  const metaIds = adsAllowed() ? readMetaIds(document.cookie, window.location.search) : {};
   void post('/api/events/track', {
     visitorId: getOrCreateVisitorId(), eventName: canonicalName, sourceApp,
     eventParams: { ...safeParams, ...ecommerce, package: event.cap_package, program: event.education_type,
       ...Object.fromEntries(['visited_steps', 'all_steps', 'time_per_step', 'skipped_steps'].filter(key => params[key] !== undefined).map(key => [key, params[key]])),
     },
-    analyticsOwner: 'browser', consent: getConsent(),
-  });
+    analyticsOwner: 'browser', consent: getConsent(), ...metaIds,
+    eventSourceUrl: `${window.location.origin || ''}${window.location.pathname || ''}`,
+  }).then(result => rememberInterest(result?.interest));
+  return true;
+}
+
+// Meta Pixel and Google Ads, marketing consent only. The Pixel uses the same event_id as the
+// server-side Conversions API call so Meta deduplicates them.
+function sendAdEvents(name, event, known, owner) {
+  const metaName = META_EVENTS[name];
+  // Purchase is confirmed by the payment backend and sent server-side only.
+  if (metaName && name !== 'purchase' && typeof window.fbq === 'function') {
+    window.fbq(META_STANDARD_EVENTS.has(metaName) ? 'track' : 'trackCustom', metaName, buildAdParams(event, known), { eventID: event.event_id });
+  }
+  const adsId = import.meta.env.VITE_GOOGLE_ADS_ID || 'AW-17628719426';
+  if (owner === 'gtm' || !adsId || !GOOGLE_ADS_EVENTS.has(name) || name === 'purchase') return;
+  const params = buildGoogleAdsParams(event, known);
+  window.gtag?.('event', name, { ...params, send_to: adsId });
+  // Optional extra conversion actions, e.g. VITE_GOOGLE_ADS_CONVERSIONS={"begin_checkout":"AbCdEf"}.
+  let labels = {};
+  try { labels = JSON.parse(import.meta.env.VITE_GOOGLE_ADS_CONVERSIONS || '{}'); } catch { /* ignore bad config */ }
+  if (labels[name]) window.gtag?.('event', 'conversion', { send_to: `${adsId}/${labels[name]}`, ...(params.value !== undefined ? { value: params.value, currency: params.currency } : {}), transaction_id: event.event_id });
+}
+
+// Google Ads enhanced conversions: gtag hashes these before sending. Marketing consent only.
+export function setAdUserData(details) {
+  if (getConsent().ad_user_data !== 'granted') return false;
+  const userData = buildAdUserData(details);
+  if (!Object.keys(userData).length) return false;
+  window.gtag?.('set', 'user_data', userData);
   return true;
 }

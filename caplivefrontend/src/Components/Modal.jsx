@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Printer, Download, Mail, CheckCircle, Package, Star, User, CreditCard, ArrowLeft, ArrowRight, Loader2, ShoppingCart, Settings, Tag } from 'lucide-react';
 import { loadStripe } from "@stripe/stripe-js/pure";
 import { useRef } from 'react';
-import { pushEvent, identifyVisitor, getOrCreateVisitorId } from '../lib/tracking';
+import { pushEvent, identifyVisitor, getOrCreateVisitorId, setAdUserData } from '../lib/tracking';
 import { getDesignContext } from '../lib/designContext';
 import { getConsent } from '../lib/consent';
 import { captureCapViews } from '../utils/capCapture';
@@ -576,6 +576,7 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
       pushEvent('payment_redirect', { value: finalPrice, currency: 'DKK', payment_plan: isInstallment ? 'installment' : 'full' });
 
 
+      setAdUserData({ email: customerDetails.email, phone: fullFormattedPhone || cleanPhone });
       identifyVisitor('graduation_cap', 'gradcap_configurator', {
         name: customerName,
         firstName: customerDetails.firstName,

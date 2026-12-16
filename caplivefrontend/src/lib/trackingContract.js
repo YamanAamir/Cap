@@ -42,3 +42,69 @@ export function classifyFrameFailure(type) {
   if (['runtime_crash', 'webgl_context_lost'].includes(type)) return 'iframe_crash';
   return 'iframe_error';
 }
+
+// Keep in sync with META_EVENTS in trackingbackend/src/lib/metaCapi.js: Pixel and Conversions API
+// send the same name and event_id, so Meta counts the event once.
+export const META_EVENTS = {
+  view_item: 'ViewContent', configurator_started: 'CustomizeProduct', package_selected: 'PackageSelected',
+  configurator_completed: 'ConfiguratorCompleted', add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', purchase: 'Purchase',
+};
+export const META_STANDARD_EVENTS = new Set(['ViewContent', 'CustomizeProduct', 'AddToCart', 'InitiateCheckout', 'Purchase']);
+// Google Ads remarketing gets the shopping-funnel events only.
+export const GOOGLE_ADS_EVENTS = new Set(['view_item', 'add_to_cart', 'begin_checkout', 'purchase']);
+
+// Non-personal interest summary returned by the tracking backend; only these keys are forwarded.
+const INTEREST_FIELDS = ['intent_level', 'funnel_stage', 'product_interest', 'top_education', 'top_package', 'top_combo_views'];
+export function pickInterest(input) {
+  if (!input || typeof input !== 'object') return null;
+  const picked = Object.fromEntries(INTEREST_FIELDS.filter(key => ['string', 'number'].includes(typeof input[key])).map(key => [key, input[key]]));
+  return Object.keys(picked).length ? picked : null;
+}
+
+// Parameters for Meta Pixel / Google Ads so audiences can be split by education, package and intent.
+export function buildAdParams(event, interest = {}) {
+  const education = event.education_type || interest?.top_education;
+  const pkg = event.cap_package || interest?.top_package;
+  const value = event.ecommerce?.value ?? event.value;
+  return {
+    content_type: 'product',
+    content_ids: [pkg ? `student_cap_${pkg}` : 'student_cap'],
+    content_name: 'Studenterhue',
+    ...(education ? { content_category: education, education_type: education } : {}),
+    ...(pkg ? { cap_package: pkg } : {}),
+    ...(event.market ? { market: event.market } : {}),
+    ...(value !== undefined ? { value: Number(value), currency: event.ecommerce?.currency || event.currency || 'DKK' } : {}),
+    ...(interest?.intent_level ? { intent_level: interest.intent_level } : {}),
+    ...(interest?.product_interest ? { product_interest: interest.product_interest } : {}),
+    ...(interest?.top_combo_views ? { repeat_views: interest.top_combo_views } : {}),
+  };
+}
+
+export function buildGoogleAdsParams(event, interest = {}) {
+  const params = buildAdParams(event, interest);
+  return {
+    ...(params.value !== undefined ? { value: params.value, currency: params.currency } : {}),
+    items: params.content_ids.map(id => ({ id, google_business_vertical: 'retail' })),
+    ...(params.education_type ? { education_type: params.education_type } : {}),
+    ...(params.cap_package ? { cap_package: params.cap_package } : {}),
+    ...(params.intent_level ? { intent_level: params.intent_level } : {}),
+  };
+}
+
+// Meta browser IDs: _fbp cookie, and _fbc cookie or one built from a fresh ?fbclid= click.
+export function readMetaIds(cookie = '', search = '', now = Date.now()) {
+  const get = name => cookie.match(new RegExp(`(?:^|; )${name}=([^;]+)`))?.[1];
+  const fbclid = new URLSearchParams(search).get('fbclid');
+  const fbc = get('_fbc') || (fbclid ? `fb.1.${now}.${fbclid}` : undefined);
+  return { ...(get('_fbp') ? { fbp: get('_fbp') } : {}), ...(fbc ? { fbc } : {}) };
+}
+
+// Google Ads enhanced conversions: E.164 phone, Danish 8-digit numbers get +45.
+export function buildAdUserData({ email, phone } = {}) {
+  const digits = String(phone || '').replace(/[^0-9]/g, '').replace(/^00/, '');
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  return {
+    ...(cleanEmail.includes('@') ? { email: cleanEmail } : {}),
+    ...(digits ? { phone_number: `+${digits.length === 8 ? `45${digits}` : digits}` } : {}),
+  };
+}

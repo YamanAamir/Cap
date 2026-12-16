@@ -3920,7 +3920,8 @@ const stripePayment = async (req, res) => {
     installmentPlanId,
   } = req.body;
 
-  const orderNumber = `CAP-${require('node:crypto').randomUUID()}`;
+  // Server-generated, same CAP-<timestamp> format as before (the browser cannot choose it).
+  const orderNumber = `CAP-${Date.now()}`;
   try {
     if (!Number.isFinite(Number(totalPrice)) || Number(totalPrice) < 0) return res.status(400).json({ message: 'Invalid order total' });
     const { upsertCustomerFromOrder, applyDiscountCode } = require('../services/core.service');
