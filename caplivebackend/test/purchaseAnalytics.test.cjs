@@ -81,3 +81,13 @@ test('tracker receives the order number even without GA config or when GA is sup
     for (const [key, value] of Object.entries(oldEnv)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
   }
 });
+test('immediate delivery only picks up the order that was just created', async () => {
+  const saved = { ...process.env };
+  Object.assign(process.env, { TRACKING_API_BASE: 'http://tracker.test', PAYMENT_TRACKING_TOKEN: 't' });
+  delete process.env.GA4_MEASUREMENT_ID; delete process.env.GA4_API_SECRET;
+  let where;
+  const db = { analyticsPurchase: { findMany: async args => { where = args.where; return []; } } };
+  await flushPurchases(db, async () => ({ ok: true }), { transactionId: 'CAP-1' });
+  process.env = saved;
+  assert.ok(where.AND.some(clause => clause.transactionId === 'CAP-1'));
+});

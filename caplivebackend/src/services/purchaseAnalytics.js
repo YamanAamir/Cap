@@ -36,7 +36,8 @@ async function queuePurchase(db, order, source) {
   });
 }
 
-async function flushPurchases(db, fetcher = fetch) {
+// options.transactionId limits delivery to one order (used right after it is created).
+async function flushPurchases(db, fetcher = fetch, { transactionId } = {}) {
   const measurement = process.env.GA4_MEASUREMENT_ID;
   const secret = process.env.GA4_API_SECRET;
   const trackerUrl = process.env.TRACKING_API_BASE;
@@ -50,7 +51,7 @@ async function flushPurchases(db, fetcher = fetch) {
     ...(gaReady ? [{ status: 'PENDING' }] : []),
     ...(trackerReady ? [{ trackedAt: null, status: { in: ['PENDING', 'SENT', 'SUPPRESSED'] } }] : []),
   ];
-  const rows = await db.analyticsPurchase.findMany({ where: { AND: [{ OR: due }, { OR: [{ lockedUntil: null }, { lockedUntil: { lt: new Date() } }] }] }, take: 20, orderBy: { createdAt: 'asc' } });
+  const rows = await db.analyticsPurchase.findMany({ where: { AND: [{ OR: due }, { OR: [{ lockedUntil: null }, { lockedUntil: { lt: new Date() } }] }, ...(transactionId ? [{ transactionId }] : [])] }, take: 20, orderBy: { createdAt: 'asc' } });
   for (const row of rows) {
     const lease = crypto.randomUUID();
     const claim = await db.analyticsPurchase.updateMany({ where: { id: row.id, status: row.status, OR: [{ lockedUntil: null }, { lockedUntil: { lt: new Date() } }] }, data: { lease, lockedUntil: new Date(Date.now() + 120000), attempts: { increment: 1 } } });

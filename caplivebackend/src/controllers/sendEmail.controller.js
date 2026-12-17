@@ -1,5 +1,5 @@
 const { isConfirmedPayment } = require('../services/paymentStatus');
-const { queuePurchase } = require('../services/purchaseAnalytics');
+const { queuePurchase, flushPurchases } = require('../services/purchaseAnalytics');
 const prisma = require("../utils/prisma");
 const { extractOrderField } = require('../utils/helpers');
 const { translateFactoryValue } = require('../utils/factoryTranslations');
@@ -3299,6 +3299,11 @@ const processSuccessfulCapOrder = async (tempOrderId, orderDataOverride = null) 
       await tx.$executeRaw`DELETE FROM TempOrder WHERE id = ${tempOrderId}`;
       return createdOrder;
     });
+
+    // Vercel runs no background interval (server.js is not deployed), so deliver this order's
+    // purchase to GA4 + the tracker now. On failure it stays queued for /api/cron/flush-purchases.
+    await flushPurchases(prisma, fetch, { transactionId: order.orderNumber })
+      .catch(err => console.error('Purchase analytics delivery failed:', err.message));
 
     if (orderData.discountRecord) {
       await prisma.discountCode.update({

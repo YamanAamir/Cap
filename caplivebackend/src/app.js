@@ -94,6 +94,20 @@ app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
 app.use('/exports', express.static(path.join(__dirname, '../public/exports')));
 
 // routes
+// Drains queued purchase analytics (orders whose immediate delivery failed). Vercel Cron sends
+// "Authorization: Bearer $CRON_SECRET"; it can also be called by hand with the same header.
+app.get('/api/cron/flush-purchases', async (req, res) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const { flushPurchases } = require('./services/purchaseAnalytics');
+    await flushPurchases(require('./utils/prisma'));
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('Purchase analytics cron failed:', error.message);
+    res.status(500).json({ error: 'Flush failed' });
+  }
+});
 app.use('/api/sendEmail', sendEmailRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/orders', orderRoutes);
