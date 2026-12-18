@@ -3,6 +3,7 @@ import { io } from 'socket.io-client';
 import { buildAnalyticsEvent, META_EVENTS, META_STANDARD_EVENTS, GOOGLE_ADS_EVENTS, pickInterest, buildAdParams, buildGoogleAdsParams, readMetaIds, buildAdUserData } from './trackingContract.js';
 import { getDesignContext } from './designContext.js';
 import { analyticsAllowed, getConsent } from './consent.js';
+import { initPixel } from '../utils/metaPixel.js';
 
 let visitorId;
 let trackingSocket;
@@ -120,6 +121,9 @@ export function pushEvent(eventName, params = {}, sourceApp = 'gradcap_configura
 // server-side Conversions API call so Meta deduplicates them.
 function sendAdEvents(name, event, known, owner) {
   const metaName = META_EVENTS[name];
+  // The consent listener that loads the Pixel can run after the one that sends this event
+  // (e.g. configurator_started right after "Tillad alle"), so make sure it is loaded first.
+  if (metaName && name !== 'purchase') initPixel();
   // Purchase is confirmed by the payment backend and sent server-side only.
   if (metaName && name !== 'purchase' && typeof window.fbq === 'function') {
     window.fbq(META_STANDARD_EVENTS.has(metaName) ? 'track' : 'trackCustom', metaName, buildAdParams(event, known), { eventID: event.event_id });

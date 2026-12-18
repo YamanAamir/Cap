@@ -1,4 +1,4 @@
-import { getConsent } from '../lib/consent';
+import { getConsent } from '../lib/consent.js';
 export const initPixel = () => {
   if (getConsent().ad_storage !== 'granted') return;
   const id = import.meta.env.VITE_META_PIXEL_ID || '1453781165823059';
