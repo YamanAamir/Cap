@@ -48,7 +48,7 @@ function SchoolForm({ initialSchool, initialProgram, onDone }) {
   };
 
   return (
-    <main className="min-h-screen bg-gray-100 text-gray-900 flex items-start justify-center px-4 pt-16 pb-48">
+    <main className="min-h-dvh bg-gray-100 text-gray-900 flex items-center justify-center px-4 py-10">
       <form onSubmit={submit} noValidate className="w-full max-w-md bg-white rounded-xl shadow-lg p-6 sm:p-8">
         <h1 className="text-xl font-bold mb-1">Vælg din skole og uddannelse</h1>
         <p className="text-sm text-gray-600 mb-6">Så viser vi den rigtige hue til dig.</p>
