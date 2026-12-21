@@ -11,6 +11,7 @@ import MaintenanceScreen from './Screens/MaintenanceScreen'
 import { initPixel } from './utils/metaPixel'
 
 import ConsentBanner from './Components/ConsentBanner';
+import SchoolStep from './Components/SchoolStep';
 import NotFound from './Screens/NotFound';
 
 function App() {
@@ -28,7 +29,7 @@ function App() {
     <>
     <ConsentBanner />
     <Routes>
-      <Route path="/" element={<StudentDashboard />} />
+      <Route path="/" element={<SchoolStep><StudentDashboard /></SchoolStep>} />
       <Route path="/success" element={<SuccessScreen />} />
       <Route path="/installment-success" element={<InstallmentSuccessScreen />} />
       <Route path="/cancel" element={<CancelScreen />} />

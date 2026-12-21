@@ -49,6 +49,7 @@ import { getDesignContext, markDesignStarted, takePackageSelection } from '../li
 import { analyticsAllowed } from '../lib/consent';
 import { isTrustedFrameMessage, classifyFrameFailure } from '../lib/trackingContract';
 import { getActiveIframe } from '../utils/iframeMessenger';
+import { rememberSchoolFromUrl, getRememberedSchool } from '../lib/schools.js';
 
 // The logo PNG has a lot of transparent padding (ink sits low in the image).
 // Crop to the ink box so the mark is perfectly centred wherever it is used.
@@ -185,13 +186,15 @@ const StudentDashboard = () => {
   const rawPackageName = searchParams.get("package") || searchParams.get("pakke") || "standard";
   const packageName = ({ basic: 'basichue', luxury: 'luksus' })[rawPackageName] || rawPackageName;
   useEffect(() => {
+    // School picked on studentlife.dk (?school=), used to pre-fill the checkout form.
+    rememberSchoolFromUrl(searchParams.toString());
     const start = () => {
       if (!analyticsAllowed()) return;
       const { first, context } = markDesignStarted();
       const packageSelection = takePackageSelection();
       if (packageSelection) pushEvent('package_selected', { ...packageSelection, package_selection_source: 'explicit_query' });
       if (first) {
-        identifyVisitor('graduation_cap', 'gradcap_configurator', { educationType: context.education_type, package: context.cap_package });
+        identifyVisitor('graduation_cap', 'gradcap_configurator', { educationType: context.education_type, package: context.cap_package, ...(getRememberedSchool() ? { school: getRememberedSchool() } : {}) });
         pushEvent('configurator_started', context);
         // view_item is sent separately once the real price is known (see below).
       }

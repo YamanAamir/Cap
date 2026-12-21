@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --experimental-vm-modules --test test/*.test.js"
+    "test": "node --experimental-vm-modules --test test/*.test.js",
+    "build:wp": "esbuild ../wordpress/package-popup.src.js --bundle --format=iife --minify --charset=ascii --target=es2018 --outfile=../wordpress/package-popup.js"
   },
   "dependencies": {
     "@stripe/stripe-js": "^7.9.0",

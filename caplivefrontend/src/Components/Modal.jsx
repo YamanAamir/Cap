@@ -15,6 +15,7 @@ const getStripe = () => loadStripe("pk_live_51S0HgIFDBW3pcErGOmI6vsVCXStMih46KJX
 // const getStripe = () => loadStripe("pk_test_51S0HgS2ZnQzLDaK40M9tlj1n72wtQNsUNhG986xbE6bfHxWmFfOMJfWGAbg4QrAlFtnhVCtOajoIqUbRgSBnRnkb00iMo1bD1o");
 
 import { getBaseUrl } from '../services/marketing.api';
+import { SCHOOL_NAMES, getRememberedSchool } from '../lib/schools.js';
 
 const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfiguring, packageName, program, installmentPlan }) => {
   const [currentStep, setCurrentStep] = useState(0);
@@ -46,13 +47,19 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
     setPaymentMethod(installmentPlan ? 'installment' : 'full');
   }, [installmentPlan]);
 
+  // Fill in the school chosen on studentlife.dk when checkout opens, unless the student typed one.
+  useEffect(() => {
+    const school = isOpen ? getRememberedSchool() : '';
+    if (school) setCustomerDetails(details => (details.Skolenavn ? details : { ...details, Skolenavn: school }));
+  }, [isOpen]);
+
   const [customerDetails, setCustomerDetails] = useState({
     firstName: '',
     lastName: '',
     email: '',
     countryCode: '',
     phone: '',
-    Skolenavn: '',
+    Skolenavn: getRememberedSchool(),
     address: '',
     city: '',
     postalCode: '',
@@ -631,7 +638,7 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
       email: '',
       phone: '',
       countryCode: '',
-      Skolenavn: '',
+      Skolenavn: getRememberedSchool(),
       address: '',
       city: '',
       postalCode: '',
@@ -836,8 +843,14 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
                 onChange={(e) => handleInputChange("Skolenavn", e.target.value)}
                 onKeyPress={(e) => handleKeyPress(e, "Skolenavn")}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200"
-                placeholder="Indtast dit skolenavn"
+                placeholder="Søg eller skriv dit skolenavn"
+                list="studentlife-school-list"
+                autoComplete="off"
               />
+              {/* Client's school list; students can still type a school that is not on it. */}
+              <datalist id="studentlife-school-list">
+                {SCHOOL_NAMES.map(name => <option key={name} value={name} />)}
+              </datalist>
 
               <div className="mt-2 flex items-center">
                 <input
