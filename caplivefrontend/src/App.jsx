@@ -9,6 +9,7 @@ import AdminFlags from './Screens/AdminFlags'
 import SmsSignupScreen from './Screens/SmsSignupScreen'
 import MaintenanceScreen from './Screens/MaintenanceScreen'
 import { initPixel } from './utils/metaPixel'
+import { trackAnonymousPageView } from './lib/tracking'
 
 import ConsentBanner from './Components/ConsentBanner';
 import SchoolStep from './Components/SchoolStep';
@@ -16,9 +17,11 @@ import NotFound from './Screens/NotFound';
 
 function App() {
   useEffect(() => {
-    initPixel();
-    window.addEventListener('studentlife:consent_changed', initPixel);
-    return () => window.removeEventListener('studentlife:consent_changed', initPixel);
+    // Without analytics consent the visit is still counted, anonymously and without cookies.
+    const onConsent = () => { initPixel(); trackAnonymousPageView(); };
+    onConsent();
+    window.addEventListener('studentlife:consent_changed', onConsent);
+    return () => window.removeEventListener('studentlife:consent_changed', onConsent);
   }, []);
 
   if (import.meta.env.VITE_MAINTENANCE_MODE === 'true') {

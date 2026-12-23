@@ -43,3 +43,56 @@ new files.
 
 The 403 schools come from the client's Skolenavne.xlsx and live in
 `caplivefrontend/src/data/schoolNames.js`. All education types are shown for every school.
+
+## 4. Site tracker: studentlife-tracker.js (studentlife.dk in the tracking dashboard)
+
+`studentlife-tracker.js` sends every page view on studentlife.dk and the actions on it
+(scroll depth, time on page, configurator links, package popup, education choice, contact
+clicks, outbound links, form submits; never what anyone types) straight to the tracking API.
+It does not touch Google Analytics; GA keeps running through GTM as before.
+
+Upload it to:
+
+    wp-content/themes/elementra-child/assets/js/studentlife-tracker.js
+
+and load it from the child theme's `functions.php`:
+
+```php
+add_action('wp_enqueue_scripts', function () {
+    $file = '/assets/js/studentlife-tracker.js';
+    wp_enqueue_script('studentlife-tracker', get_stylesheet_directory_uri() . $file, [],
+        filemtime(get_stylesheet_directory() . $file), ['strategy' => 'defer', 'in_footer' => true]);
+});
+```
+
+Load it as a theme file, not as a Custom HTML tag in GTM: when an ad blocker blocks GTM, the
+tracker must still run and record the visit.
+
+The existing inline `studentlife_visitor_id` snippet can stay: both use the same cookie
+(`.studentlife.dk`), so a visitor keeps one id across studentlife.dk and the configurator.
+
+Optional settings, before the script tag: `window.STUDENTLIFE_TRACKING = { api, requireConsent, debug }`.
+`requireConsent: true` uses anonymous mode (below) until a consent banner grants analytics;
+`debug: true` logs every event to the browser console.
+
+**Consent and anonymous mode.** The consent choice is read from `studentlife_consent_v1` /
+`window.studentlifeUpdateConsent` (the configurator's consent API).
+- Granted, or no banner (today): full tracking with the visitor cookie.
+- Denied: anonymous, cookieless tracking. Pages, source, time on page, scroll and clicks are still
+  recorded (`/api/events/anonymous`), but with no cookie or storage, no visitor id, no GA/Meta id,
+  no IP address and no school name; one page load cannot be linked to another. The tracker sends
+  nothing to GA, and the server never sends to GA on such a visitor's behalf. Withdrawing
+  consent deletes the `studentlife_visitor_id` cookie.
+
+Before adding a cookie banner, two things on the live site must change, or a "deny" is not honoured:
+1. The inline `studentlife_visitor_id` snippet in the theme sets the cookie for everyone. Remove it
+   (the tracker sets the cookie itself, only with consent, and also sets `window.sl_visitor_id`),
+   or set the cookie in it only after consent.
+2. GTM (GTM-TZSBLGC9) has no consent mode: tested 23-12-2026, after a "deny" the Google tag still
+   set `_ga` cookies and sent full GA hits. Configure consent mode in GTM. A second GA property's cookie (`_ga_JHK9E8VCDL`) also
+   appears on the site: check where it comes from.
+
+Check after upload: open studentlife.dk, then in the dashboard: Visitors → "studentlife.dk" tab
+(website-only visitors), or the "Configurator" tab after opening a configurator (the profile shows
+the studentlife.dk pages first, then the configurator). Marketing and Customer Journey show the
+studentlife.dk report, labelled "studentlife.dk"; configurator numbers are labelled "Configurator".

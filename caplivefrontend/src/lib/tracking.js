@@ -1,6 +1,6 @@
 // One browser delivery path; backend analytics forwarding is explicitly disabled.
 import { io } from 'socket.io-client';
-import { buildAnalyticsEvent, META_EVENTS, META_STANDARD_EVENTS, GOOGLE_ADS_EVENTS, pickInterest, buildAdParams, buildGoogleAdsParams, readMetaIds, buildAdUserData } from './trackingContract.js';
+import { buildAnalyticsEvent, normalizeContext, META_EVENTS, META_STANDARD_EVENTS, GOOGLE_ADS_EVENTS, pickInterest, buildAdParams, buildGoogleAdsParams, readMetaIds, buildAdUserData } from './trackingContract.js';
 import { getDesignContext } from './designContext.js';
 import { analyticsAllowed, getConsent } from './consent.js';
 import { initPixel } from '../utils/metaPixel.js';
@@ -75,8 +75,41 @@ export async function identifyVisitor(productInterest, sourceApp, options = {}) 
   if (!analyticsAllowed()) return false;
   return post('/api/visitor/identify', { visitorId: getOrCreateVisitorId(), productInterest, sourceApp, ...options });
 }
+// ---------- Anonymous, cookieless mode (analytics cookies denied or not chosen yet) ----------
+// Still records what happens on the page, but with no cookie or storage, no visitor id, no GA/Meta id
+// and no personal data. Events of this page load share a random in-memory id; another page load
+// cannot be linked to it. Nothing extra is sent to GA, Meta or Google Ads.
+const anonymousPageViewId = crypto.randomUUID();
+const consentDecided = () => { try { return Boolean(localStorage.getItem('studentlife_consent_v1')); } catch { return false; } };
+const ANONYMOUS_KEYS = ['education_type', 'cap_package', 'market', 'step_name', 'step_index', 'total_steps', 'percentage', 'milestone', 'total_time_spent', 'value', 'currency', 'device', 'configurator'];
+function pageFields() {
+  return { page_view_id: anonymousPageViewId, page_host: window.location.hostname, page_path: window.location.pathname, page_title: (document.title || '').slice(0, 200) };
+}
+function postAnonymous(eventName, eventParams, beacon = false) {
+  const base = getApiBaseUrl();
+  if (!base) return false;
+  const body = JSON.stringify({ eventName, sourceApp: eventParams.sourceApp, eventParams: { ...eventParams, sourceApp: undefined } });
+  const url = `${base}/api/events/anonymous`;
+  // text/plain: no CORS preflight, also usable from sendBeacon when the page is left.
+  if (beacon && navigator.sendBeacon?.(url, new Blob([body], { type: 'text/plain' }))) return true;
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, keepalive: true, credentials: 'omit' }).catch(() => {});
+  return true;
+}
+function pushAnonymousEvent(eventName, params, sourceApp) {
+  // Choices come from the link only: the design context lives in sessionStorage, which is not used here.
+  const context = normalizeContext(Object.fromEntries(new URLSearchParams(window.location.search)));
+  const event = buildAnalyticsEvent(eventName, { ...params, ...context });
+  const { event: canonicalName, ecommerce = {} } = event;
+  if (['purchase', 'purchase_completed'].includes(canonicalName)) return false;
+  const picked = Object.fromEntries(ANONYMOUS_KEYS.map(key => [key, event[key] ?? ecommerce[key] ?? params[key]]).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+  return postAnonymous(canonicalName, { ...picked, ...pageFields(), sourceApp });
+}
+
 export function pushEvent(eventName, params = {}, sourceApp = 'gradcap_configurator') {
-  if (!analyticsAllowed()) return false;
+  if (!analyticsAllowed()) {
+    pushAnonymousEvent(eventName, params, sourceApp);
+    return false; // no identified tracking without consent
+  }
   const context = sourceApp === 'gradcap_configurator' ? getDesignContext() : {};
   // Explicit query context wins over UI defaults; absent selections stay absent.
   const eventParams = { ...params, ...context, event_id: crypto.randomUUID() };
@@ -145,4 +178,32 @@ export function setAdUserData(details) {
   if (!Object.keys(userData).length) return false;
   window.gtag?.('set', 'user_data', userData);
   return true;
+}
+
+// Visitors without analytics consent: one anonymous page_view per page load, so the configurator
+// visit still counts. (With consent, configurator_started etc. already record the visit.)
+let pageViewSent = false;
+let anonymousPageViewPending = false;
+function anonymousPageView(sourceApp, beacon) {
+  if (pageViewSent) return;
+  pageViewSent = true;
+  const q = new URLSearchParams(window.location.search);
+  const params = Object.fromEntries(['program', 'package', 'pakke', 'market', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']
+    .map(key => [key, q.get(key)?.slice(0, 100)]).filter(([, value]) => value));
+  postAnonymous('page_view', {
+    ...params, ...(q.get('gclid') || q.get('gbraid') || q.get('wbraid') ? { gclid: true } : {}), ...(q.get('fbclid') ? { fbclid: true } : {}),
+    ...pageFields(), ...(document.referrer ? { page_referrer: document.referrer.slice(0, 500) } : {}),
+    language: (navigator.language || '').slice(0, 10), viewport: `${window.innerWidth}x${window.innerHeight}`, sourceApp,
+  }, beacon);
+}
+export function trackAnonymousPageView(sourceApp = 'gradcap_configurator') {
+  if (pageViewSent || analyticsAllowed()) return false;
+  // Explicitly denied: record now. No choice yet: wait for the banner; if the visitor leaves
+  // without choosing, record it then (a later "accept" is tracked by the normal events instead).
+  if (consentDecided()) { anonymousPageView(sourceApp, false); return true; }
+  if (!anonymousPageViewPending) {
+    anonymousPageViewPending = true;
+    window.addEventListener('pagehide', () => { if (!pageViewSent && !analyticsAllowed()) anonymousPageView(sourceApp, true); }, { once: true });
+  }
+  return false;
 }
