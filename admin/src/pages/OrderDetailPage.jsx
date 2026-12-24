@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getOrder, updateOrderStatus, generateGlsLabel, downloadGlsLabelBlob } from '../services/auth.service';
-import { getOrderStatuses } from '../services/admin.service';
+import { getOrderStatuses, getExcelColumns } from '../services/admin.service';
 import toast from 'react-hot-toast';
 import {
   ChevronLeft, Loader2, User, Mail, Package, Calendar,
@@ -18,6 +18,7 @@ import ResendInstallmentEmailModal from '../components/orders/ResendInstallmentE
 import MarkInstallmentPaidModal from '../components/orders/MarkInstallmentPaidModal';
 import SendInstallmentLinkModal from '../components/orders/SendInstallmentLinkModal';
 import EditOrderModal from '../components/orders/EditOrderModal';
+import OrderProductionOverview from '../components/orders/OrderProductionOverview';
 import { formatDenmarkDateTime } from '../utils/dateUtils';
 
 const OrderDetailPage = () => {
@@ -25,6 +26,7 @@ const OrderDetailPage = () => {
   const navigate = useNavigate();
   const [order, setOrder] = useState(null);
   const [statuses, setStatuses] = useState([]);
+  const [excelColumns, setExcelColumns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [glsLoading, setGlsLoading] = useState(false);
@@ -104,6 +106,7 @@ const OrderDetailPage = () => {
   useEffect(() => {
     fetchOrder();
     getOrderStatuses().then(setStatuses).catch(console.error);
+    getExcelColumns().then(setExcelColumns).catch(console.error);
   }, [id]);
 
   useEffect(() => {
@@ -451,6 +454,14 @@ const OrderDetailPage = () => {
               </div>
             </div>
           </div>
+
+          {/* Complete Production Excel Order Specs & Accessories Overview */}
+          <OrderProductionOverview
+            order={order}
+            customerDetails={customerDetails}
+            selectedOptions={selectedOptions}
+            excelColumns={excelColumns}
+          />
 
           {/* Blueprint Registry (Configuration JSON) */}
           <div className="mt-6">
