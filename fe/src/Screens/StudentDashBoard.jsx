@@ -377,6 +377,11 @@ const StudentDashboard = () => {
           continue;
         }
 
+        // Basic cap default Shiny/Blank visor has no surcharge
+        if (packageName === "basichue" && category === "SKYGGE" && optionKey === "Type") {
+          continue;
+        }
+
         // Special case: For landmand and stu programs, Viskose is the default lining and should be free (0 surcharge)
         if (
           (program?.toLowerCase() === "landmand" || program?.toLowerCase() === "stu") &&
@@ -486,21 +491,27 @@ const StudentDashboard = () => {
       const name = selectedOptions.BRODERI?.['Navne broderi'] || '';
       const school = selectedOptions.BRODERI?.['Skolebroderi'] || '';
 
-      if (front.trim() !== '' && name.trim() !== '' && school.trim() !== '') {
+      if (front.trim() !== '' || name.trim() !== '' || school.trim() !== '') {
         const activePrices = prices || standardPrices;
         let frontPrice = 0, namePrice = 0, schoolPrice = 0;
 
-        const frontPricing = activePrices["UDDANNELSESBÅND"]?.['Broderi foran'] || standardPrices["UDDANNELSESBÅND"]?.['Broderi foran'];
-        if (frontPricing) {
-          frontPrice = calcTextPrice(front, frontPricing);
+        if (front.trim() !== '') {
+          const frontPricing = activePrices["UDDANNELSESBÅND"]?.['Broderi foran'] || standardPrices["UDDANNELSESBÅND"]?.['Broderi foran'];
+          if (frontPricing) {
+            frontPrice = calcTextPrice(front, frontPricing);
+          }
         }
-        const namePricing = activePrices.BRODERI?.['Navne broderi'] || standardPrices.BRODERI?.['Navne broderi'];
-        if (namePricing) {
-          namePrice = calcTextPrice(name, namePricing);
+        if (name.trim() !== '') {
+          const namePricing = activePrices.BRODERI?.['Navne broderi'] || standardPrices.BRODERI?.['Navne broderi'];
+          if (namePricing) {
+            namePrice = calcTextPrice(name, namePricing);
+          }
         }
-        const schoolPricing = activePrices.BRODERI?.['Skolebroderi'] || standardPrices.BRODERI?.['Skolebroderi'];
-        if (schoolPricing) {
-          schoolPrice = calcTextPrice(school, schoolPricing);
+        if (school.trim() !== '') {
+          const schoolPricing = activePrices.BRODERI?.['Skolebroderi'] || standardPrices.BRODERI?.['Skolebroderi'];
+          if (schoolPricing) {
+            schoolPrice = calcTextPrice(school, schoolPricing);
+          }
         }
 
         const bundlePrice = (dynamicConfig?.basichueBundlePrices?.[progKey] !== undefined)
