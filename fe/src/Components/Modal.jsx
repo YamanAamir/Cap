@@ -31,6 +31,33 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
   const [deliverySettings, setDeliverySettings] = useState({ "Denmark": 79, "Grønland": 348 });
   const [paymentMethod, setPaymentMethod] = useState(installmentPlan ? 'installment' : 'full'); // 'full' | 'installment'
   const [emailError, setEmailError] = useState('');
+  const [parcelShops, setParcelShops] = useState([]);
+  const [loadingParcelShops, setLoadingParcelShops] = useState(false);
+  const [parcelShopError, setParcelShopError] = useState('');
+
+  const handleSearchParcelShops = async () => {
+    const zip = String(customerDetails.postalCode || '').trim();
+    if (zip.length < 4) {
+      setParcelShopError('Indtast venligst et gyldigt postnummer først.');
+      return;
+    }
+    setLoadingParcelShops(true);
+    setParcelShopError('');
+    try {
+      const street = encodeURIComponent(customerDetails.address || '');
+      const res = await fetch(`${getBaseUrl()}/orders/gls/parcelshops?zipcode=${encodeURIComponent(zip)}&street=${street}&countryCode=DK`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Kunne ikke hente pakkeshops');
+      setParcelShops(Array.isArray(data.shops) ? data.shops : []);
+      if (!data.shops || data.shops.length === 0) {
+        setParcelShopError('Ingen GLS Pakkeshops fundet i nærheden.');
+      }
+    } catch (err) {
+      setParcelShopError(err.message || 'Fejl ved hentning af GLS Pakkeshops');
+    } finally {
+      setLoadingParcelShops(false);
+    }
+  };
 
   useEffect(() => {
     setPaymentMethod(installmentPlan ? 'installment' : 'full');
@@ -894,6 +921,67 @@ const QuoteModal = ({ isOpen, onClose, selectedOptions, price, onContinueConfigu
               </select>
             </div>
           </div>
+
+          {/* GLS Pakkeshop (valgfrit, kun Danmark & ikke skolelevering) */}
+          {!customerDetails.deliverToSchool && (!customerDetails.country || customerDetails.country === "Denmark") && (
+            <div className="mt-4 p-3.5 rounded-lg border border-slate-200 bg-slate-50">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-800">
+                    GLS Pakkeshop (valgfrit)
+                  </label>
+                  <p className="text-xs text-gray-500">
+                    Vælg en GLS Pakkeshop nær dit postnummer, eller lad den være tom for standardlevering.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSearchParcelShops}
+                  disabled={loadingParcelShops}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#073f41] text-white hover:bg-[#052e30] transition-colors disabled:opacity-50"
+                >
+                  {loadingParcelShops ? 'Søger...' : 'Find nærmeste Pakkeshop'}
+                </button>
+              </div>
+              {parcelShopError && (
+                <p className="mt-2 text-xs text-red-600">{parcelShopError}</p>
+              )}
+              {parcelShops.length > 0 && (
+                <div className="mt-3 space-y-1.5 max-h-44 overflow-y-auto">
+                  <label className="flex items-center gap-2 p-2 rounded border border-slate-200 bg-white cursor-pointer text-xs">
+                    <input
+                      type="radio"
+                      name="glsParcelShop"
+                      checked={!customerDetails.parcelShopId}
+                      onChange={() => {
+                        handleInputChange("parcelShopId", "");
+                        handleInputChange("parcelShopName", "");
+                      }}
+                    />
+                    <span className="font-medium text-gray-700">Ingen Pakkeshop valgt (levering til adresse)</span>
+                  </label>
+                  {parcelShops.map((shop) => (
+                    <label key={shop.id} className="flex items-start gap-2 p-2 rounded border border-slate-200 bg-white cursor-pointer text-xs hover:border-[#073f41]">
+                      <input
+                        type="radio"
+                        name="glsParcelShop"
+                        className="mt-0.5"
+                        checked={customerDetails.parcelShopId === shop.id}
+                        onChange={() => {
+                          handleInputChange("parcelShopId", shop.id);
+                          handleInputChange("parcelShopName", `${shop.companyName}, ${shop.streetName}, ${shop.zipCode} ${shop.cityName}`);
+                        }}
+                      />
+                      <div>
+                        <span className="font-semibold text-gray-800">{shop.companyName}</span>
+                        <span className="block text-gray-500">{shop.streetName}, {shop.zipCode} {shop.cityName}</span>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Notes */}
           <div className="mt-4">

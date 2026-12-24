@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getOrders, deleteOrder, updateOrder, bulkUpdateOrderStatus, bulkDeleteOrders } from '../services/auth.service';
 import { getOrderStatuses } from '../services/admin.service';
-import { Search, Loader2, Filter, RefreshCw, Trash2, Edit2, Eye, X, Layers } from 'lucide-react';
+import { Search, Loader2, Filter, RefreshCw, Trash2, Edit2, Eye, X, Layers, PlusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import ConfirmModal from '../components/common/ConfirmModal';
+import CreateOrderModal from '../components/orders/CreateOrderModal';
 
 const OrdersPage = () => {
   const [data, setData] = useState({ orders: [], pagination: {} });
@@ -26,6 +27,7 @@ const OrdersPage = () => {
   // Single order modals state
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, orderId: null });
   const [editModal, setEditModal] = useState({ isOpen: false, order: null });
+  const [createOrderModalOpen, setCreateOrderModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -276,6 +278,15 @@ const OrdersPage = () => {
           </div>
           
           <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap">
+              <button
+                type="button"
+                onClick={() => setCreateOrderModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-colors"
+              >
+                <PlusCircle className="h-4 w-4" />
+                <span>Create Order</span>
+              </button>
+
               {/* Date Filter Tabs */}
               <div className="flex items-center bg-slate-100 border border-slate-200 rounded p-1 text-xs max-w-full overflow-x-auto custom-scrollbar">
                 <button
@@ -734,6 +745,13 @@ const OrdersPage = () => {
           </div>
         </div>
       )}
+
+      <CreateOrderModal
+        isOpen={createOrderModalOpen}
+        onClose={() => setCreateOrderModalOpen(false)}
+        statuses={statuses}
+        onCreated={() => fetchOrders()}
+      />
 
     </div>
   );

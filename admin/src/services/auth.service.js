@@ -135,7 +135,22 @@ export const updateOrder = async (id, data) => {
   return response.data;
 };
 
+export const createManualOrder = async (data) => {
+  const response = await api.post('/orders/manual', data);
+  return response.data;
+};
+
 export const deleteOrder = async (id) => {
   const response = await api.delete(`/orders/${id}`);
+  return response.data;
+};
+
+export const generateGlsLabel = async (id, data = {}) => {
+  const response = await api.post(`/orders/${id}/gls-label`, data);
+  return response.data;
+};
+
+export const downloadGlsLabelBlob = async (id) => {
+  const response = await api.get(`/orders/${id}/gls-label`, { responseType: 'blob' });
   return response.data;
 };

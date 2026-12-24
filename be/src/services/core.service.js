@@ -483,6 +483,9 @@ const sendCustomerStatusEmail = async (orderId, emailTemplateId) => {
     || customerDetails.name
     || order.customerEmail.split('@')[0];
 
+  const trackingNumber = customerDetails?._gls?.trackingNumber || '';
+  const trackingUrl = customerDetails?._gls?.trackingUrl || '';
+
   const replacements = {
     orderNumber: order.orderNumber || '',
     customerName,
@@ -491,6 +494,8 @@ const sendCustomerStatusEmail = async (orderId, emailTemplateId) => {
     totalPrice: order.totalPrice ? order.totalPrice.toString() : '0',
     currency: order.currency || 'DKK',
     status: order.orderStatus?.name || order.status || '',
+    trackingNumber,
+    trackingUrl,
   };
 
   const subject = interpolateTemplate(template.subject || '', replacements);

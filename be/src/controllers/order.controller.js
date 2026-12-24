@@ -1,6 +1,13 @@
 const prisma = require('../utils/prisma');
 const { Prisma } = require('@prisma/client');
 const { sendCustomerStatusEmail } = require('../services/core.service');
+const {
+  GLS_LABELS_DIR,
+  resolveGlsCountry,
+  createShipmentForOrder,
+  searchParcelShops,
+  buildGlsShippingNotificationEmail,
+} = require('../services/gls.service');
 
 // Auto-fix orders whose installmentDetails were corrupted into 100+ rates by character-count string bug
 const fixCorruptedInstallments = async (order) => {
@@ -369,6 +376,86 @@ const processSingleOrderStatusUpdate = async (id, statusOrId, reqUser, reqHeader
     },
   });
 
+  // Auto-create GLS Denmark shipment & Danish notification when status becomes "Send to customer"
+  const statusNameLower = String(newOrderStatus?.name || '').trim().toLowerCase();
+  const statusSlugLower = String(newOrderStatus?.slug || '').trim().toLowerCase();
+  const isSendToCustomer =
+    statusNameLower === 'send to customer' ||
+    statusNameLower === 'sent to customer' ||
+    statusSlugLower === 'send-to-customer' ||
+    statusSlugLower === 'send_to_customer';
+
+  if (newOrderStatus && isSendToCustomer) {
+    let glsCustDetails = updatedOrder.customerDetails;
+    if (typeof glsCustDetails === 'string') {
+      try { glsCustDetails = JSON.parse(glsCustDetails); } catch { glsCustDetails = {}; }
+    } else if (!glsCustDetails || typeof glsCustDetails !== 'object') {
+      glsCustDetails = {};
+    } else {
+      glsCustDetails = { ...glsCustDetails };
+    }
+    if (!Array.isArray(glsCustDetails._history)) {
+      glsCustDetails._history = glsCustDetails._history ? [glsCustDetails._history] : [];
+    } else {
+      glsCustDetails._history = [...glsCustDetails._history];
+    }
+
+    if (!glsCustDetails._gls?.trackingNumber && resolveGlsCountry(glsCustDetails.country || 'Denmark')) {
+      try {
+        const glsData = await createShipmentForOrder(updatedOrder, glsCustDetails);
+        glsCustDetails._gls = glsData;
+        glsCustDetails._history.unshift({
+          id: `hist_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+          timestamp: new Date().toISOString(),
+          type: 'GLS_SHIPMENT',
+          badge: 'GLS Label Created',
+          title: `GLS forsendelse oprettet (${glsData.trackingNumber})`,
+          description: `Trackingnummer: ${glsData.trackingNumber} | Service: ${glsData.serviceType} | Format: ${glsData.labelFormat}`,
+          performedBy: reqUser?.name || reqUser?.email || 'System',
+        });
+
+        await prisma.order.update({
+          where: { id: updatedOrder.id },
+          data: { customerDetails: JSON.stringify(glsCustDetails) },
+        });
+        updatedOrder.customerDetails = JSON.stringify(glsCustDetails);
+
+        // Send Danish shipping notification email automatically if no custom template is already attached
+        if (!newOrderStatus.customerEmailTemplateId && updatedOrder.customerEmail) {
+          const { sendOrderEmail } = require('../services/core.service');
+          const { subject, html } = buildGlsShippingNotificationEmail({
+            order: updatedOrder,
+            customerDetails: glsCustDetails,
+            glsData,
+          });
+          sendOrderEmail(updatedOrder.customerEmail, subject, html, updatedOrder.orderNumber).catch((err) => {
+            console.error('Failed to send Danish GLS shipping email:', err);
+          });
+        }
+      } catch (glsErr) {
+        console.error(`GLS auto-shipment failed for order ${updatedOrder.orderNumber}:`, glsErr.message);
+        glsCustDetails._glsError = {
+          message: glsErr.message,
+          timestamp: new Date().toISOString(),
+        };
+        glsCustDetails._history.unshift({
+          id: `hist_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+          timestamp: new Date().toISOString(),
+          type: 'GLS_ERROR',
+          badge: 'GLS Fejl',
+          title: 'GLS label kunne ikke oprettes automatisk',
+          description: glsErr.message,
+          performedBy: reqUser?.name || reqUser?.email || 'System',
+        });
+        await prisma.order.update({
+          where: { id: updatedOrder.id },
+          data: { customerDetails: JSON.stringify(glsCustDetails) },
+        });
+        updatedOrder.customerDetails = JSON.stringify(glsCustDetails);
+      }
+    }
+  }
+
   if (newOrderStatus && newOrderStatus.customerEmailTemplateId) {
     // Send email asynchronously without blocking the response
     sendCustomerStatusEmail(updatedOrder.id, newOrderStatus.customerEmailTemplateId).catch(err => {
@@ -519,14 +606,47 @@ const deleteOrder = async (req, res) => {
 const updateOrder = async (req, res) => {
   try {
     const { id } = req.params;
-    const { customerEmail, customerDetails, totalPrice, statusId, packageName, program } = req.body;
+    const { orderNumber, customerEmail, customerDetails, selectedOptions, totalPrice, statusId, packageName, program } = req.body;
+
+    const existingOrder = await prisma.order.findUnique({ where: { id: parseInt(id) } });
+    if (!existingOrder) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
 
     const data = {};
+    if (orderNumber !== undefined && String(orderNumber).trim() !== '') data.orderNumber = String(orderNumber).trim();
     if (customerEmail !== undefined) data.customerEmail = customerEmail;
-    if (customerDetails !== undefined) data.customerDetails = typeof customerDetails === 'string' ? customerDetails : JSON.stringify(customerDetails);
-    if (totalPrice !== undefined) data.totalPrice = parseFloat(totalPrice);
+    if (totalPrice !== undefined && !isNaN(parseFloat(totalPrice))) data.totalPrice = parseFloat(totalPrice);
     if (packageName !== undefined) data.packageName = packageName;
     if (program !== undefined) data.program = program;
+    if (selectedOptions !== undefined) {
+      data.selectedOptions = typeof selectedOptions === 'string' ? selectedOptions : JSON.stringify(selectedOptions);
+    }
+
+    let custDetailsObj = customerDetails !== undefined ? customerDetails : existingOrder.customerDetails;
+    if (typeof custDetailsObj === 'string') {
+      try { custDetailsObj = JSON.parse(custDetailsObj); } catch { custDetailsObj = {}; }
+    } else if (!custDetailsObj || typeof custDetailsObj !== 'object') {
+      custDetailsObj = {};
+    } else {
+      custDetailsObj = { ...custDetailsObj };
+    }
+
+    if (!Array.isArray(custDetailsObj._history)) {
+      custDetailsObj._history = custDetailsObj._history ? [custDetailsObj._history] : [];
+    } else {
+      custDetailsObj._history = [...custDetailsObj._history];
+    }
+    custDetailsObj._history.unshift({
+      id: `hist_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      timestamp: new Date().toISOString(),
+      type: 'ORDER_EDITED',
+      badge: 'Order Edited',
+      title: 'Ordredetaljer opdateret af admin',
+      description: 'Kunde- og/eller huedetaljer blev redigeret i dashboardet.',
+      performedBy: req.user?.name || req.user?.email || 'Admin',
+    });
+    data.customerDetails = JSON.stringify(custDetailsObj);
 
     let newOrderStatus = null;
     if (statusId) {
@@ -1041,9 +1161,280 @@ exports.sendInstallmentPaymentLink = async (req, res) => {
   }
 };
 
+const generateGlsLabel = async (req, res) => {
+  try {
+    const orderId = parseInt(req.params.id, 10);
+    const order = await prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    let custDetails = order.customerDetails;
+    if (typeof custDetails === 'string') {
+      try { custDetails = JSON.parse(custDetails); } catch { custDetails = {}; }
+    } else if (!custDetails || typeof custDetails !== 'object') {
+      custDetails = {};
+    } else {
+      custDetails = { ...custDetails };
+    }
+
+    if (custDetails._gls?.trackingNumber) {
+      return res.status(200).json({
+        message: 'GLS label already exists for this order',
+        gls: custDetails._gls,
+        alreadyExists: true,
+      });
+    }
+
+    if (req.body?.parcelShopId) {
+      custDetails.parcelShopId = String(req.body.parcelShopId).trim();
+    }
+    if (req.body?.parcelShopName) {
+      custDetails.parcelShopName = String(req.body.parcelShopName).trim();
+    }
+
+    const glsData = await createShipmentForOrder(order, custDetails);
+    custDetails._gls = glsData;
+    delete custDetails._glsError;
+    if (!Array.isArray(custDetails._history)) custDetails._history = [];
+    custDetails._history.unshift({
+      id: `hist_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      timestamp: new Date().toISOString(),
+      type: 'GLS_SHIPMENT',
+      badge: 'GLS Label Created',
+      title: `GLS forsendelse oprettet (${glsData.trackingNumber})`,
+      description: `Trackingnummer: ${glsData.trackingNumber} | Service: ${glsData.serviceType}`,
+      performedBy: req.user?.name || req.user?.email || 'Admin',
+    });
+
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { customerDetails: JSON.stringify(custDetails) },
+    });
+
+    if (req.body?.sendEmail && order.customerEmail) {
+      const { sendOrderEmail } = require('../services/core.service');
+      const { subject, html } = buildGlsShippingNotificationEmail({
+        order,
+        customerDetails: custDetails,
+        glsData,
+      });
+      sendOrderEmail(order.customerEmail, subject, html, order.orderNumber).catch((err) => {
+        console.error('Failed to send Danish GLS shipping email:', err);
+      });
+    }
+
+    return res.status(200).json({
+      message: 'GLS shipping label created successfully',
+      gls: glsData,
+    });
+  } catch (error) {
+    console.error('Error in generateGlsLabel:', error);
+    return res.status(500).json({ message: error.message || 'Failed to generate GLS label' });
+  }
+};
+
+const downloadGlsLabel = async (req, res) => {
+  try {
+    const orderId = parseInt(req.params.id, 10);
+    const order = await prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    let custDetails = order.customerDetails;
+    if (typeof custDetails === 'string') {
+      try { custDetails = JSON.parse(custDetails); } catch { custDetails = {}; }
+    }
+    const gls = custDetails?._gls;
+    if (!gls) {
+      return res.status(404).json({ message: 'No GLS label found for this order' });
+    }
+
+    const fileName = gls.labelFileName || `GLS-${order.orderNumber}.pdf`;
+    let pdfBuffer = null;
+
+    if (gls.labelBase64) {
+      pdfBuffer = Buffer.from(gls.labelBase64, 'base64');
+    } else if (gls.labelFileName) {
+      const fs = require('fs');
+      const path = require('path');
+      const diskPath = path.join(GLS_LABELS_DIR, gls.labelFileName);
+      if (fs.existsSync(diskPath)) {
+        pdfBuffer = fs.readFileSync(diskPath);
+      }
+    }
+
+    if (!pdfBuffer) {
+      return res.status(404).json({ message: 'GLS label PDF data not available' });
+    }
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+    return res.send(pdfBuffer);
+  } catch (error) {
+    console.error('Error in downloadGlsLabel:', error);
+    return res.status(500).json({ message: 'Failed to download GLS label' });
+  }
+};
+
+const getGlsParcelShops = async (req, res) => {
+  try {
+    const { street = '', zipcode = '', countryCode = 'DK', amount = 8 } = req.query;
+    if (!zipcode) {
+      return res.status(400).json({ message: 'zipcode is required' });
+    }
+    const shops = await searchParcelShops({ street, zipcode, countryCode, amount });
+    return res.status(200).json({ shops });
+  } catch (error) {
+    console.error('Error in getGlsParcelShops:', error);
+    return res.status(500).json({ message: error.message || 'Failed to fetch GLS ParcelShops' });
+  }
+};
+
+const createManualOrder = async (req, res) => {
+  try {
+    const {
+      orderNumber,
+      orderScope = 'full', // 'full' | 'top_cover' | 'cap_base'
+      program = 'STX',
+      packageName = 'standard',
+      customerEmail = '',
+      customerDetails = {},
+      selectedOptions = {},
+      totalPrice = 0,
+      statusId,
+    } = req.body;
+
+    const cleanOrderNumber = String(orderNumber || '').trim();
+    if (!cleanOrderNumber) {
+      return res.status(400).json({ message: 'Order number / reference is required' });
+    }
+
+    // Map selectedOptions according to orderScope so manufacturer Excel export maps cleanly
+    const rawOpts = typeof selectedOptions === 'string'
+      ? JSON.parse(selectedOptions || '{}')
+      : (selectedOptions || {});
+
+    let normalizedOptions = {};
+    if (orderScope === 'top_cover') {
+      // Place top cover details ONLY under Extra Cover (EKSTRABETRÆK)
+      const ekstra = {
+        ...(rawOpts.EKSTRABETRÆK || {}),
+        Tilvælg: 'Yes',
+      };
+      normalizedOptions = {
+        KOKARDE: {},
+        UDDANNELSESBÅND: {},
+        BRODERI: {},
+        BETRÆK: {},
+        SKYGGE: {},
+        FOER: {},
+        EKSTRABETRÆK: ekstra,
+        TILBEHØR: {},
+        STØRRELSE: {},
+      };
+    } else if (orderScope === 'cap_base') {
+      // Keep ONLY base/bottom fields (Size, Band, Brim/Skygge, Lining/Foer, Back/School Embroidery)
+      const baseBroderi = { ...(rawOpts.BRODERI || {}) };
+      delete baseBroderi['Top broderi'];
+      delete baseBroderi['Top broderi farve'];
+      normalizedOptions = {
+        KOKARDE: {},
+        UDDANNELSESBÅND: rawOpts.UDDANNELSESBÅND || {},
+        BRODERI: baseBroderi,
+        BETRÆK: {},
+        SKYGGE: rawOpts.SKYGGE || {},
+        FOER: rawOpts.FOER || {},
+        EKSTRABETRÆK: {},
+        TILBEHØR: {},
+        STØRRELSE: rawOpts.STØRRELSE || {},
+      };
+    } else {
+      normalizedOptions = {
+        KOKARDE: rawOpts.KOKARDE || {},
+        UDDANNELSESBÅND: rawOpts.UDDANNELSESBÅND || {},
+        BRODERI: rawOpts.BRODERI || {},
+        BETRÆK: rawOpts.BETRÆK || {},
+        SKYGGE: rawOpts.SKYGGE || {},
+        FOER: rawOpts.FOER || {},
+        EKSTRABETRÆK: rawOpts.EKSTRABETRÆK || {},
+        TILBEHØR: rawOpts.TILBEHØR || {},
+        STØRRELSE: rawOpts.STØRRELSE || {},
+      };
+    }
+
+    const scopeLabelMap = {
+      full: 'Completely new cap (Helt ny hue)',
+      top_cover: 'New top cover only (Topbetræk -> Extra Cover)',
+      cap_base: 'New cap base/bottom only (Huebund)',
+    };
+
+    const custObj = typeof customerDetails === 'string'
+      ? JSON.parse(customerDetails || '{}')
+      : { ...(customerDetails || {}) };
+
+    custObj._manualOrderScope = orderScope;
+    custObj._history = [
+      {
+        id: `hist_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        timestamp: new Date().toISOString(),
+        type: 'MANUAL_ORDER',
+        badge: 'Manual Order',
+        title: `Manuel ordre oprettet (${scopeLabelMap[orderScope] || orderScope})`,
+        description: `Ordre #${cleanOrderNumber} oprettet manuelt i dashboardet.`,
+        performedBy: req.user?.name || req.user?.email || 'Admin',
+      },
+    ];
+
+    let resolvedStatusId = statusId ? parseInt(statusId, 10) : null;
+    let resolvedStatusName = 'PENDING';
+    if (resolvedStatusId) {
+      const st = await prisma.orderStatus.findUnique({ where: { id: resolvedStatusId } });
+      if (st) {
+        resolvedStatusName = st.name.toUpperCase().replace(/\s+/g, '_');
+      } else {
+        resolvedStatusId = null;
+      }
+    }
+    if (!resolvedStatusId) {
+      const defaultSt = await prisma.orderStatus.findFirst({ orderBy: { sortOrder: 'asc' } });
+      if (defaultSt) {
+        resolvedStatusId = defaultSt.id;
+        resolvedStatusName = defaultSt.name.toUpperCase().replace(/\s+/g, '_');
+      }
+    }
+
+    const created = await prisma.order.create({
+      data: {
+        orderNumber: cleanOrderNumber,
+        customerEmail: String(customerEmail || custObj.email || 'manual@studentlife.dk').trim(),
+        customerDetails: JSON.stringify(custObj),
+        selectedOptions: JSON.stringify(normalizedOptions),
+        totalPrice: parseFloat(totalPrice) || 0,
+        currency: 'DKK',
+        program: String(program || 'STX'),
+        packageName: String(packageName || 'standard'),
+        status: resolvedStatusName,
+        statusId: resolvedStatusId,
+      },
+      include: {
+        orderStatus: true,
+        customer: true,
+      },
+    });
+
+    return res.status(201).json(created);
+  } catch (error) {
+    console.error('Error in createManualOrder:', error);
+    return res.status(500).json({ message: error.message || 'Failed to create manual order' });
+  }
+};
+
 module.exports = {
   getOrders,
   getOrderById,
+  createManualOrder,
   updateOrderStatus,
   bulkUpdateOrderStatus,
   bulkDeleteOrders,
@@ -1054,4 +1445,7 @@ module.exports = {
   markInstallmentPaid: exports.markInstallmentPaid,
   sendInstallmentPaymentLink: exports.sendInstallmentPaymentLink,
   processSingleOrderStatusUpdate,
+  generateGlsLabel,
+  downloadGlsLabel,
+  getGlsParcelShops,
 };

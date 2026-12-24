@@ -87,7 +87,7 @@ const generateExcelFile = async (orders, columns, batchId) => {
         upperVal === 'X';
 
       if (isNullOrEmpty) {
-        val = 'x';
+        val = '';
       }
 
       row[col.fieldKey] = val;

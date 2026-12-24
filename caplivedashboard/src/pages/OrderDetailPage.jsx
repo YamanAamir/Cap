@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getOrder, updateOrderStatus } from '../services/auth.service';
+import { getOrder, updateOrderStatus, generateGlsLabel, downloadGlsLabelBlob } from '../services/auth.service';
 import { getOrderStatuses } from '../services/admin.service';
 import toast from 'react-hot-toast';
 import {
   ChevronLeft, Loader2, User, Mail, Package, Calendar,
   MapPin, Phone, School, Truck, Settings2,
-  AlertCircle, Code, CheckCircle2, Tag, ImageIcon, ChevronRight, X, CreditCard, Send
+  AlertCircle, Code, CheckCircle2, Tag, ImageIcon, ChevronRight, X, CreditCard, Send,
+  Printer, ExternalLink, Edit2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ConfigBlueprintCards from '../components/orders/ConfigBlueprintCards';
@@ -16,6 +17,7 @@ import SendOrderEmailsModal from '../components/orders/SendOrderEmailsModal';
 import ResendInstallmentEmailModal from '../components/orders/ResendInstallmentEmailModal';
 import MarkInstallmentPaidModal from '../components/orders/MarkInstallmentPaidModal';
 import SendInstallmentLinkModal from '../components/orders/SendInstallmentLinkModal';
+import EditOrderModal from '../components/orders/EditOrderModal';
 import { formatDenmarkDateTime } from '../utils/dateUtils';
 
 const OrderDetailPage = () => {
@@ -25,6 +27,7 @@ const OrderDetailPage = () => {
   const [statuses, setStatuses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [glsLoading, setGlsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [selectedStatusId, setSelectedStatusId] = useState('');
   
@@ -37,6 +40,7 @@ const OrderDetailPage = () => {
 
   // Send Emails Modal
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+  const [isEditOrderModalOpen, setIsEditOrderModalOpen] = useState(false);
 
   // Resend Installment Receipt Modal
   const [resendInstallmentModal, setResendInstallmentModal] = useState({
@@ -118,6 +122,41 @@ const OrderDetailPage = () => {
     } finally {
       setUpdating(false);
       setConfirmModal({ isOpen: false });
+    }
+  };
+
+  const handleGenerateGlsLabel = async () => {
+    setGlsLoading(true);
+    try {
+      const res = await generateGlsLabel(id);
+      toast.success(res.alreadyExists ? 'GLS label already exists' : 'GLS shipping label created!');
+      await fetchOrder();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to generate GLS label');
+    } finally {
+      setGlsLoading(false);
+    }
+  };
+
+  const handlePrintGlsLabel = async () => {
+    setGlsLoading(true);
+    try {
+      const blob = await downloadGlsLabelBlob(id);
+      const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      const win = window.open(url, '_blank');
+      if (!win) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `GLS-${order.orderNumber}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to download GLS label');
+    } finally {
+      setGlsLoading(false);
     }
   };
 
@@ -233,6 +272,16 @@ const OrderDetailPage = () => {
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
           <button
             type="button"
+            onClick={() => setIsEditOrderModalOpen(true)}
+            className="flex items-center gap-2 h-10 px-4 rounded bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shadow-sm transition-colors shrink-0 cursor-pointer"
+            title="Edit customer and cap details"
+          >
+            <Edit2 className="h-4 w-4" />
+            <span>Edit Order</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setIsEmailModalOpen(true)}
             className="flex items-center gap-2 h-10 px-4 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-colors shrink-0 cursor-pointer"
             title="Send ordrebekræftelse og specifikationer til kunde, admin eller fabrik"
@@ -270,7 +319,78 @@ const OrderDetailPage = () => {
         
         {/* Left Column: Info & Registry */}
         <div className="lg:col-span-2 space-y-6">
-          
+
+          {/* GLS Denmark Shipping & Label */}
+          <div className="bg-white border border-slate-200 rounded p-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700">
+                  <Truck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800">GLS Denmark Shipping Label</h3>
+                  {customerDetails?._gls?.trackingNumber ? (
+                    <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-600">
+                      <span className="font-mono font-bold text-slate-900">
+                        Tracking: {customerDetails._gls.trackingNumber}
+                      </span>
+                      {customerDetails._gls.serviceType && (
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                          {customerDetails._gls.serviceType}
+                        </span>
+                      )}
+                      {customerDetails._gls.trackingUrl && (
+                        <a
+                          href={customerDetails._gls.trackingUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold"
+                        >
+                          Track with GLS <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Automatically generated when status is set to &quot;Send to customer&quot; (Denmark &amp; Greenland).
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {customerDetails?._gls?.trackingNumber ? (
+                  <button
+                    type="button"
+                    onClick={handlePrintGlsLabel}
+                    disabled={glsLoading}
+                    className="inline-flex items-center gap-2 h-9 px-4 rounded bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {glsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}
+                    <span>Print / Download GLS Label (PDF)</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleGenerateGlsLabel}
+                    disabled={glsLoading}
+                    className="inline-flex items-center gap-2 h-9 px-4 rounded bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {glsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Truck className="h-4 w-4" />}
+                    <span>Generate GLS Label</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {customerDetails?._glsError?.message && !customerDetails?._gls?.trackingNumber && (
+              <div className="mt-3 p-3 rounded bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>GLS Error: {customerDetails._glsError.message}</span>
+              </div>
+            )}
+          </div>
+
           {/* Order History Timeline Component */}
           <OrderHistoryTimeline order={order} />
 
@@ -594,6 +714,13 @@ const OrderDetailPage = () => {
         onClose={() => setIsEmailModalOpen(false)}
         order={order}
         onSuccess={() => fetchOrder()}
+      />
+
+      <EditOrderModal
+        isOpen={isEditOrderModalOpen}
+        onClose={() => setIsEditOrderModalOpen(false)}
+        order={order}
+        onSaved={() => fetchOrder()}
       />
 
       <ResendInstallmentEmailModal
