@@ -6,25 +6,40 @@ const GLS_LABELS_DIR = path.join(__dirname, '../../public/exports/gls-labels');
 const getGlsConfig = () => ({
   apiUrl: process.env.GLS_API_URL || 'https://api.gls.dk/ws/DK/V1/CreateShipment',
   shopFinderUrl: process.env.GLS_SHOP_FINDER_URL || 'https://www.gls.dk/webservices_v4/wsShopFinder.asmx',
-  userName: process.env.GLS_USERNAME || '2080058989',
-  password: process.env.GLS_PASSWORD || 'VflJtH_8ylxivon',
-  customerId: process.env.GLS_CUSTOMER_ID || '2080058989',
-  contactId: process.env.GLS_CONTACT_ID || '208a79w1hq',
+  userName: process.env.GLS_USERNAME || '',
+  password: process.env.GLS_PASSWORD || '',
+  customerId: process.env.GLS_CUSTOMER_ID || '',
+  contactId: process.env.GLS_CONTACT_ID || '',
   defaultWeightKg: parseFloat(process.env.GLS_DEFAULT_WEIGHT_KG || '3'),
   labelFormat: process.env.GLS_LABEL_FORMAT || 'PDF',
   labelSize: process.env.GLS_LABEL_SIZE || 'A6',
   sender: {
-    Name1: process.env.GLS_SENDER_NAME || 'Student Life ApS',
-    Street1: process.env.GLS_SENDER_STREET || 'Taastrup Hovedgade 115',
-    CountryNum: '208',
-    ZipCode: process.env.GLS_SENDER_ZIP || '2630',
-    City: process.env.GLS_SENDER_CITY || 'Taastrup',
-    Contact: process.env.GLS_SENDER_CONTACT || 'Student Life ApS',
-    Email: process.env.GLS_SENDER_EMAIL || 'info@studentlife.dk',
-    Phone: process.env.GLS_SENDER_PHONE || '+45 43 120 240',
-    Mobile: process.env.GLS_SENDER_PHONE || '+45 43 120 240',
+    Name1: process.env.GLS_SENDER_NAME || '',
+    Street1: process.env.GLS_SENDER_STREET || '',
+    CountryNum: process.env.GLS_SENDER_COUNTRY_NUM || '208',
+    ZipCode: process.env.GLS_SENDER_ZIP || '',
+    City: process.env.GLS_SENDER_CITY || '',
+    Contact: process.env.GLS_SENDER_CONTACT || process.env.GLS_SENDER_NAME || '',
+    Email: process.env.GLS_SENDER_EMAIL || '',
+    Phone: process.env.GLS_SENDER_PHONE || '',
+    Mobile: process.env.GLS_SENDER_PHONE || '',
   },
 });
+
+const validateGlsConfig = (cfg) => {
+  const missing = [];
+  if (!cfg.userName) missing.push('GLS_USERNAME');
+  if (!cfg.password) missing.push('GLS_PASSWORD');
+  if (!cfg.customerId) missing.push('GLS_CUSTOMER_ID');
+  if (!cfg.contactId) missing.push('GLS_CONTACT_ID');
+  if (!cfg.sender.Name1) missing.push('GLS_SENDER_NAME');
+  if (!cfg.sender.Street1) missing.push('GLS_SENDER_STREET');
+  if (!cfg.sender.ZipCode) missing.push('GLS_SENDER_ZIP');
+  if (!cfg.sender.City) missing.push('GLS_SENDER_CITY');
+  if (missing.length > 0) {
+    throw new Error(`Missing required GLS environment variables in .env: ${missing.join(', ')}`);
+  }
+};
 
 const resolveGlsCountry = (countryRaw) => {
   const normalized = String(countryRaw || 'Denmark').trim().toLowerCase();
@@ -69,6 +84,7 @@ const saveLabelToDisk = (orderNumber, trackingNumber, labelBase64) => {
 
 const createShipmentForOrder = async (order, customerDetails = {}) => {
   const cfg = getGlsConfig();
+  validateGlsConfig(cfg);
   const countryInfo = resolveGlsCountry(customerDetails.country || 'Denmark');
   if (!countryInfo) {
     throw new Error(`GLS Denmark integration only supports Denmark and Greenland orders (got "${customerDetails.country || 'Unknown'}").`);
