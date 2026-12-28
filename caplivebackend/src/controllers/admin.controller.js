@@ -169,6 +169,7 @@ exports.getOrderStatuses = async (req, res) => {
       }),
       getGlsTriggerStatusIds(),
     ]);
+    res.set('Cache-Control', 'no-store');
     res.json(statuses.map((s) => ({ ...s, triggersGls: glsIds.includes(s.id) })));
   } catch (err) {
     res.status(500).json({ message: err.message });

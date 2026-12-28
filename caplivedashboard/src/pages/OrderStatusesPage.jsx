@@ -89,13 +89,13 @@ const OrderStatusesPage = () => {
 
   const toggleField = async (id, field, current) => {
     try {
-      await updateOrderStatusDef(id, { [field]: !current });
+      const updated = await updateOrderStatusDef(id, { [field]: !current });
+      setStatuses(prev => prev.map(item => item.id === id ? { ...item, ...updated } : item));
       if (field === 'isActive') {
         toast.success(!current ? 'Status activated!' : 'Status deactivated!');
       } else {
         toast.success('Updated setting');
       }
-      load();
     } catch (err) {
       toast.error('Failed to update');
     }
