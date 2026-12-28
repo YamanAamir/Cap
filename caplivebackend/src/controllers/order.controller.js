@@ -383,7 +383,9 @@ const processSingleOrderStatusUpdate = async (id, statusOrId, reqUser, reqHeader
   try {
     const glsSetting = await prisma.systemSetting.findUnique({ where: { key: 'gls_trigger_status_ids' } });
     if (glsSetting?.value) {
-      const parsed = JSON.parse(glsSetting.value);
+      const parsed = Array.isArray(glsSetting.value)
+        ? glsSetting.value
+        : (typeof glsSetting.value === 'string' ? JSON.parse(glsSetting.value) : []);
       if (Array.isArray(parsed)) glsTriggerIds = parsed.map((n) => parseInt(n, 10));
     }
   } catch {}

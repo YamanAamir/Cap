@@ -132,7 +132,9 @@ const getGlsTriggerStatusIds = async () => {
   try {
     const setting = await prisma.systemSetting.findUnique({ where: { key: 'gls_trigger_status_ids' } });
     if (!setting?.value) return [];
-    const parsed = JSON.parse(setting.value);
+    const parsed = Array.isArray(setting.value)
+      ? setting.value
+      : (typeof setting.value === 'string' ? JSON.parse(setting.value) : []);
     return Array.isArray(parsed) ? parsed.map((n) => parseInt(n, 10)).filter((n) => !isNaN(n)) : [];
   } catch {
     return [];
