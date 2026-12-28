@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getOrderStatuses, createOrderStatus, updateOrderStatusDef, deleteOrderStatusDef, getEmailTemplates } from '../services/admin.service';
-import { Plus, Loader2, GripVertical, Eye, EyeOff, Factory, Trash2, ShieldAlert, Mail, User, RotateCcw, AlertTriangle, X, CheckCircle2, Power } from 'lucide-react';
+import { Plus, Loader2, GripVertical, Eye, EyeOff, Factory, Trash2, ShieldAlert, Mail, User, RotateCcw, AlertTriangle, X, CheckCircle2, Power, Truck } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import ConfirmModal from '../components/common/ConfirmModal';
 import { cn } from '@/lib/utils';
@@ -14,7 +14,7 @@ const OrderStatusesPage = () => {
   const [editingId, setEditingId] = useState(null);
   const [activeTab, setActiveTab] = useState('active'); // 'active' | 'inactive' | 'all'
   const [form, setForm] = useState({ 
-    name: '', sortOrder: 0, isInternal: false, isVisibleToProduction: true, triggersProduction: false, isActive: true, color: '#6366f1', customerEmailTemplateId: '', isInstallmentTrigger: false, installmentTriggerIndex: '' 
+    name: '', sortOrder: 0, isInternal: false, isVisibleToProduction: true, triggersProduction: false, triggersGls: false, isActive: true, color: '#6366f1', customerEmailTemplateId: '', isInstallmentTrigger: false, installmentTriggerIndex: '' 
   });
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, status: null, isPermanent: false });
   const [orderInUseModal, setOrderInUseModal] = useState({ isOpen: false, status: null });
@@ -52,7 +52,7 @@ const OrderStatusesPage = () => {
         toast.success('New status created!');
       }
       
-      setForm({ name: '', sortOrder: statuses.length + 1, isInternal: false, isVisibleToProduction: true, triggersProduction: false, isActive: true, color: '#6366f1', customerEmailTemplateId: '', isInstallmentTrigger: false, installmentTriggerIndex: '' });
+      setForm({ name: '', sortOrder: statuses.length + 1, isInternal: false, isVisibleToProduction: true, triggersProduction: false, triggersGls: false, isActive: true, color: '#6366f1', customerEmailTemplateId: '', isInstallmentTrigger: false, installmentTriggerIndex: '' });
       setEditingId(null);
       setShowForm(false);
       load();
@@ -69,6 +69,7 @@ const OrderStatusesPage = () => {
       isInternal: !!status.isInternal,
       isVisibleToProduction: !!status.isVisibleToProduction,
       triggersProduction: !!status.triggersProduction,
+      triggersGls: !!status.triggersGls,
       isActive: status.isActive !== undefined ? !!status.isActive : true,
       color: status.color || '#6366f1',
       customerEmailTemplateId: status.customerEmailTemplateId || '',
@@ -292,6 +293,19 @@ const OrderStatusesPage = () => {
                   <input type="checkbox" checked={form.triggersProduction} onChange={e => setForm({ ...form, triggersProduction: e.target.checked })} className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500" />
                 </label>
               </div>
+
+              <div className="mt-3">
+                <label className="flex items-center justify-between p-3 rounded border border-blue-200 bg-blue-50 cursor-pointer hover:bg-blue-100 transition-colors">
+                  <div className="flex items-center gap-2">
+                    <Truck className="h-4 w-4 text-blue-600" />
+                    <div>
+                      <p className="text-xs font-bold text-blue-900">GLS Shipping Trigger</p>
+                      <p className="text-[10px] text-blue-700">Automatically creates GLS Denmark shipping label &amp; sends tracking email when order enters this status</p>
+                    </div>
+                  </div>
+                  <input type="checkbox" checked={form.triggersGls} onChange={e => setForm({ ...form, triggersGls: e.target.checked })} className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+                </label>
+              </div>
             </div>
 
             <div className="md:col-span-2 mt-2">
@@ -488,6 +502,18 @@ const OrderStatusesPage = () => {
                             >
                               <Factory className="h-3 w-3" />
                               <span className="hidden lg:inline">Triggers Prod</span>
+                            </button>
+
+                            <button 
+                              onClick={() => toggleField(s.id, 'triggersGls', s.triggersGls)} 
+                              className={cn(
+                                "flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[10px] font-bold uppercase tracking-wider transition-colors border",
+                                s.triggersGls ? "bg-blue-100 text-blue-800 border-blue-200" : "bg-[#fafafa] text-slate-500 border-slate-200 hover:bg-slate-100"
+                              )} 
+                              title="Automatically create GLS Denmark shipping label when order enters this status"
+                            >
+                              <Truck className="h-3 w-3" />
+                              <span className="hidden lg:inline">Triggers GLS</span>
                             </button>
                             
                             <button onClick={() => handleEditClick(s)} className="p-2 ml-1 rounded hover:bg-blue-50 text-slate-400 hover:text-blue-500 transition-colors" title="Edit Status">

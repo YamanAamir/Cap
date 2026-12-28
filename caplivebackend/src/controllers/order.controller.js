@@ -376,14 +376,26 @@ const processSingleOrderStatusUpdate = async (id, statusOrId, reqUser, reqHeader
     },
   });
 
-  // Auto-create GLS Denmark shipment & Danish notification when status becomes "Send to customer"
+  // Auto-create GLS Denmark shipment & Danish notification when status is configured for GLS trigger
   const statusNameLower = String(newOrderStatus?.name || '').trim().toLowerCase();
   const statusSlugLower = String(newOrderStatus?.slug || '').trim().toLowerCase();
+  let glsTriggerIds = [];
+  try {
+    const glsSetting = await prisma.systemSetting.findUnique({ where: { key: 'gls_trigger_status_ids' } });
+    if (glsSetting?.value) {
+      const parsed = JSON.parse(glsSetting.value);
+      if (Array.isArray(parsed)) glsTriggerIds = parsed.map((n) => parseInt(n, 10));
+    }
+  } catch {}
   const isSendToCustomer =
+    (newOrderStatus && glsTriggerIds.includes(newOrderStatus.id)) ||
     statusNameLower === 'send to customer' ||
     statusNameLower === 'sent to customer' ||
+    statusNameLower === 'afsendt til kunden' ||
+    statusNameLower === 'sendt til kunden' ||
     statusSlugLower === 'send-to-customer' ||
-    statusSlugLower === 'send_to_customer';
+    statusSlugLower === 'send_to_customer' ||
+    statusSlugLower === 'afsendt-til-kunden';
 
   if (newOrderStatus && isSendToCustomer) {
     let glsCustDetails = updatedOrder.customerDetails;

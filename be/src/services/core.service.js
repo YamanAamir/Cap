@@ -500,14 +500,25 @@ const sendCustomerStatusEmail = async (orderId, emailTemplateId) => {
 
   const subject = interpolateTemplate(template.subject || '', replacements);
   const body = interpolateTemplate(template.body || '', replacements);
+  let htmlBody = body.includes('<') && body.includes('>') ? body : body.replace(/\n/g, '<br/>');
+
+  if (trackingNumber && !String(template.body || '').includes('{{trackingNumber}}')) {
+    htmlBody += `
+      <div style="margin-top:20px; padding:16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; font-family:Arial,sans-serif;">
+        <p style="margin:0 0 6px 0; font-size:12px; color:#64748b; text-transform:uppercase; font-weight:bold;">GLS Trackingnummer</p>
+        <p style="margin:0 0 12px 0; font-size:16px; font-weight:bold; color:#073f41; font-family:monospace;">${trackingNumber}</p>
+        ${trackingUrl ? `<a href="${trackingUrl}" target="_blank" style="display:inline-block; background:#073f41; color:#ffffff; text-decoration:none; font-weight:bold; font-size:14px; padding:10px 20px; border-radius:6px;">Spor din pakke hos GLS</a>` : ''}
+      </div>
+    `;
+  }
 
   try {
     await transporter.sendMail({
       from: process.env.EMAIL_USER,
       to: order.customerEmail,
       subject,
-      text: body,
-      html: body.includes('<') && body.includes('>') ? body : body.replace(/\n/g, '<br/>'),
+      text: trackingNumber && !body.includes(trackingNumber) ? `${body}\n\nGLS Trackingnummer: ${trackingNumber}\nSpor din pakke: ${trackingUrl}` : body,
+      html: htmlBody,
       __logMeta: { orderNumber: order.orderNumber },
     });
     console.log(`[EMAIL] Successfully sent customer status email to ${order.customerEmail} for order ${order.orderNumber}`);

@@ -128,19 +128,48 @@ exports.deleteCustomer = async (req, res) => {
   }
 };
 
+const getGlsTriggerStatusIds = async () => {
+  try {
+    const setting = await prisma.systemSetting.findUnique({ where: { key: 'gls_trigger_status_ids' } });
+    if (!setting?.value) return [];
+    const parsed = JSON.parse(setting.value);
+    return Array.isArray(parsed) ? parsed.map((n) => parseInt(n, 10)).filter((n) => !isNaN(n)) : [];
+  } catch {
+    return [];
+  }
+};
+
+const setGlsTriggerStatusId = async (statusId, enabled) => {
+  const idNum = parseInt(statusId, 10);
+  if (isNaN(idNum)) return [];
+  const current = await getGlsTriggerStatusIds();
+  const next = enabled
+    ? Array.from(new Set([...current, idNum]))
+    : current.filter((id) => id !== idNum);
+  await prisma.systemSetting.upsert({
+    where: { key: 'gls_trigger_status_ids' },
+    update: { value: JSON.stringify(next) },
+    create: { key: 'gls_trigger_status_ids', value: JSON.stringify(next) },
+  });
+  return next;
+};
+
 // Order Statuses
 exports.getOrderStatuses = async (req, res) => {
   try {
-    const statuses = await prisma.orderStatus.findMany({ 
-      orderBy: { sortOrder: 'asc' },
-      include: { 
-        emailTemplate: true,
-        _count: {
-          select: { orders: true }
+    const [statuses, glsIds] = await Promise.all([
+      prisma.orderStatus.findMany({ 
+        orderBy: { sortOrder: 'asc' },
+        include: { 
+          emailTemplate: true,
+          _count: {
+            select: { orders: true }
+          }
         }
-      }
-    });
-    res.json(statuses);
+      }),
+      getGlsTriggerStatusIds(),
+    ]);
+    res.json(statuses.map((s) => ({ ...s, triggersGls: glsIds.includes(s.id) })));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -148,7 +177,7 @@ exports.getOrderStatuses = async (req, res) => {
 
 exports.createOrderStatus = async (req, res) => {
   try {
-    const { name, sortOrder, isInternal, isVisibleToProduction, triggersProduction, color, customerEmailTemplateId, isInstallmentTrigger, installmentTriggerIndex } = req.body;
+    const { name, sortOrder, isInternal, isVisibleToProduction, triggersProduction, triggersGls, color, customerEmailTemplateId, isInstallmentTrigger, installmentTriggerIndex } = req.body;
     const slug = slugify(name);
 
     let finalSortOrder = sortOrder;
@@ -178,7 +207,10 @@ exports.createOrderStatus = async (req, res) => {
         _count: { select: { orders: true } }
       }
     });
-    res.status(201).json(status);
+    const glsIds = triggersGls !== undefined
+      ? await setGlsTriggerStatusId(status.id, !!triggersGls)
+      : await getGlsTriggerStatusIds();
+    res.status(201).json({ ...status, triggersGls: glsIds.includes(status.id) });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -186,7 +218,7 @@ exports.createOrderStatus = async (req, res) => {
 
 exports.updateOrderStatus = async (req, res) => {
   try {
-    const { name, sortOrder, isInternal, isVisibleToProduction, triggersProduction, isActive, color, customerEmailTemplateId, isInstallmentTrigger, installmentTriggerIndex } = req.body;
+    const { name, sortOrder, isInternal, isVisibleToProduction, triggersProduction, triggersGls, isActive, color, customerEmailTemplateId, isInstallmentTrigger, installmentTriggerIndex } = req.body;
     const data = {};
     if (sortOrder !== undefined) data.sortOrder = parseInt(sortOrder);
     if (isInternal !== undefined) data.isInternal = !!isInternal;
@@ -211,7 +243,10 @@ exports.updateOrderStatus = async (req, res) => {
         _count: { select: { orders: true } }
       }
     });
-    res.json(status);
+    const glsIds = triggersGls !== undefined
+      ? await setGlsTriggerStatusId(status.id, !!triggersGls)
+      : await getGlsTriggerStatusIds();
+    res.json({ ...status, triggersGls: glsIds.includes(status.id) });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
