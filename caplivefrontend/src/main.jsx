@@ -2,6 +2,9 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import ErrorBoundary from "./Components/ErrorBoundary";
+import { installDomGuard } from "./lib/domGuard";
+import { updateIfOutdated } from "./lib/freshReload";
 import "./index.css";
 
 function safeParseJson(value) {
@@ -41,9 +44,14 @@ window.fetch = async function (...args) {
   return response;
 };
 
+installDomGuard();
+updateIfOutdated();
+
 //  basename="/devstudentlife"
 ReactDOM.createRoot(document.getElementById("root")).render(
   <BrowserRouter basename="/studentlife">
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </BrowserRouter>
 );

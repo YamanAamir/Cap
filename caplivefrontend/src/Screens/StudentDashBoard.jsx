@@ -23,6 +23,9 @@ import Accessories from "../Components/Accessories";
 import Size from "../Components/Size";
 import Bows from "../Components/Bows";
 import QuoteModal from "../Components/Modal";
+import RefreshNotice from "../Components/RefreshNotice";
+import { useIdle } from "../hooks/useIdle";
+import { saveDesign, loadDesign, hasSavedAccessories } from "../lib/designStorage";
 import { useSearchParams } from "react-router-dom";
 import { ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
 
@@ -169,6 +172,8 @@ const StudentDashboard = () => {
 
   {/* jjjjjjjjjjjj */ }
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
+  const isIdle = useIdle(isQuoteModalOpen);
+  const [isPreviewLost, setIsPreviewLost] = useState(false);
   const [searchParams] = useSearchParams();
   const programFixMap = {
     sosuhjaelper: "sosuhjælper",
@@ -259,15 +264,15 @@ const StudentDashboard = () => {
   };
 
   const restoredDesignRef = useRef(false);
+  const designSavedRef = useRef('none');
+  const prevPackageKeyRef = useRef(null);
   const [selectedOptions, setSelectedOptions] = useState(() => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(`cap_design_${getDesignContext().design_id}`));
-      if (saved && typeof saved === 'object') { restoredDesignRef.current = true; return saved; }
-    } catch { /* use defaults when storage is unavailable */ }
+    const saved = loadDesign(getDesignContext().design_id);
+    if (saved) { restoredDesignRef.current = true; return saved; }
     return initialoption();
   });
   useEffect(() => {
-    try { sessionStorage.setItem(`cap_design_${getDesignContext().design_id}`, JSON.stringify(selectedOptions)); } catch { /* photo data may exceed quota */ }
+    designSavedRef.current = saveDesign(getDesignContext().design_id, selectedOptions, prevPackageKeyRef.current);
   }, [selectedOptions]);
 
   const [dynamicConfig, setDynamicConfig] = useState(null);
@@ -309,8 +314,6 @@ const StudentDashboard = () => {
     return progMatch && tierMatch;
   });
 
-  const prevPackageKeyRef = useRef(null);
-
   useEffect(() => {
     if (!isAppReady) return;
 
@@ -320,7 +323,10 @@ const StudentDashboard = () => {
         : "standard";
     const packageKey = `${program}-${tier}`;
     if (prevPackageKeyRef.current === packageKey) return;
+    const isFirstRun = prevPackageKeyRef.current === null;
     prevPackageKeyRef.current = packageKey;
+    // After a refresh, keep the accessories the customer already chose.
+    if (isFirstRun && restoredDesignRef.current && hasSavedAccessories(getDesignContext().design_id, packageKey)) return;
 
     const baseTilbehor = initialoption().TILBEHØR || {};
     const newTilbehor = getTilbehorForTier(tier, baseTilbehor);
@@ -815,6 +821,9 @@ const StudentDashboard = () => {
         });
       }
 
+
+      // A lost graphics context leaves the cap blank or with wrong colours until a refresh.
+      if (lowerStr.includes('context lost') || lowerStr.includes('webglcontextlost')) setIsPreviewLost(true);
 
       // Check for the model-loaded signal (string or object form)
       if (rawStr.includes("All Models & Assets Loaded Successfully!")) {
@@ -1756,6 +1765,14 @@ const StudentDashboard = () => {
         program={program} visibilityConfig={visibilityConfig} pakke={packageName}
         installmentPlan={matchingInstallmentPlan}
       />
+      {(isIdle || isPreviewLost) && !isQuoteModalOpen && (
+        <RefreshNotice title={isIdle ? "Din session er sat på pause" : "3D-visningen er gået i stå"}>
+          {isIdle && "Du har været væk i mere end 5 minutter. "}
+          Opdater siden for at fortsætte med din hue.
+          {designSavedRef.current === "full" && " Dine valg er gemt."}
+          {designSavedRef.current === "without-photos" && " Dine valg er gemt, men dine billeder skal uploades igen."}
+        </RefreshNotice>
+      )}
     </div >
   );
 };

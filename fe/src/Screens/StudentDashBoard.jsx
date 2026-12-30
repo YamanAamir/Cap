@@ -23,6 +23,9 @@ import Accessories from "../Components/Accessories";
 import Size from "../Components/Size";
 import Bows from "../Components/Bows";
 import QuoteModal from "../Components/Modal";
+import RefreshNotice from "../Components/RefreshNotice";
+import { useIdle } from "../hooks/useIdle";
+import { saveDesign, loadDesign, hasSavedAccessories } from "../lib/designStorage";
 import { useParams, useSearchParams } from "react-router-dom";
 import { ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
 import { pushEvent } from "../lib/tracking";
@@ -156,6 +159,8 @@ const StudentDashboard = () => {
 
   {/* jjjjjjjjjjjj */ }
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
+  const isIdle = useIdle(isQuoteModalOpen);
+  const [isPreviewLost, setIsPreviewLost] = useState(false);
   const [searchParams] = useSearchParams();
   const programFixMap = {
     sosuhjaelper: "sosuhjælper",
@@ -247,7 +252,17 @@ const StudentDashboard = () => {
     }
   };
 
-  const [selectedOptions, setSelectedOptions] = useState(initialoption());
+  const restoredDesignRef = useRef(false);
+  const designSavedRef = useRef('none');
+  const prevPackageKeyRef = useRef(null);
+  const [selectedOptions, setSelectedOptions] = useState(() => {
+    const saved = loadDesign(`${program}_${packageName}`);
+    if (saved) { restoredDesignRef.current = true; return saved; }
+    return initialoption();
+  });
+  useEffect(() => {
+    designSavedRef.current = saveDesign(`${program}_${packageName}`, selectedOptions, prevPackageKeyRef.current);
+  }, [selectedOptions]);
 
   const [dynamicConfig, setDynamicConfig] = useState(null);
   const [configLoading, setConfigLoading] = useState(true);
@@ -288,8 +303,6 @@ const StudentDashboard = () => {
     return progMatch && tierMatch;
   });
 
-  const prevPackageKeyRef = useRef(null);
-
   useEffect(() => {
     if (!isAppReady) return;
 
@@ -299,7 +312,10 @@ const StudentDashboard = () => {
         : "standard";
     const packageKey = `${program}-${tier}`;
     if (prevPackageKeyRef.current === packageKey) return;
+    const isFirstRun = prevPackageKeyRef.current === null;
     prevPackageKeyRef.current = packageKey;
+    // After a refresh, keep the accessories the customer already chose.
+    if (isFirstRun && restoredDesignRef.current && hasSavedAccessories(`${program}_${packageName}`, packageKey)) return;
 
     const baseTilbehor = initialoption().TILBEHØR || {};
     const newTilbehor = getTilbehorForTier(tier, baseTilbehor);
@@ -675,6 +691,9 @@ const StudentDashboard = () => {
       const rawStr = typeof event.data === "string"
         ? event.data
         : (event.data ? JSON.stringify(event.data) : "");
+
+      // A lost graphics context leaves the cap blank or with wrong colours until a refresh.
+      if (/context lost|webglcontextlost/i.test(rawStr)) setIsPreviewLost(true);
 
       if (rawStr.includes("All Models & Assets Loaded Successfully!")) {
         console.log("✅ Models loaded signal received — hiding loader in 5s");
@@ -1630,6 +1649,14 @@ const StudentDashboard = () => {
         program={program} visibilityConfig={visibilityConfig} pakke={packageName}
         installmentPlan={matchingInstallmentPlan}
       />
+      {(isIdle || isPreviewLost) && !isQuoteModalOpen && (
+        <RefreshNotice title={isIdle ? "Din session er sat på pause" : "3D-visningen er gået i stå"}>
+          {isIdle && "Du har været væk i mere end 5 minutter. "}
+          Opdater siden for at fortsætte med din hue.
+          {designSavedRef.current === "full" && " Dine valg er gemt."}
+          {designSavedRef.current === "without-photos" && " Dine valg er gemt, men dine billeder skal uploades igen."}
+        </RefreshNotice>
+      )}
     </div >
   );
 };
