@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { installDomGuard } from '../src/lib/domGuard.js';
 import { shouldUpdate } from '../src/lib/freshReload.js';
 import { createIdleClock, IDLE_LIMIT_MS } from '../src/lib/idle.js';
-import { saveDesign, loadDesign, hasSavedAccessories } from '../src/lib/designStorage.js';
+import { saveDesign, loadDesign, matchesDefaults, hasSavedAccessories } from '../src/lib/designStorage.js';
 
 const memoryStorage = (quota = Infinity) => {
   const data = new Map();
@@ -76,4 +76,31 @@ test('photos too large to store do not cost the other choices', () => {
   const design = { FOER: { Farve: 'Sort', 'Indvendigt foer billede': 'data:image/png;'.repeat(100) } };
   assert.equal(saveDesign('1', design, null, storage), 'without-photos');
   assert.deepEqual(loadDesign('1', storage), { FOER: { Farve: 'Sort' } });
+});
+
+test('a saved design that misses steps is not restored', () => {
+  const defaults = { KOKARDE: { Farve: 'Guld' }, FOER: {}, note: '' };
+  assert.equal(matchesDefaults({ KOKARDE: {}, FOER: { a: 1 } }, defaults), true);
+  for (const bad of [null, [], {}, { KOKARDE: null, FOER: {} }, { KOKARDE: {}, FOER: 5 }, { KOKARDE: {}, FOER: [] }]) {
+    assert.equal(matchesDefaults(bad, defaults), false);
+  }
+});
+
+test('storage and randomUUID keep working in browsers that block or miss them', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const script = html.match(/<script>\s*\/\/ With cookies blocked[\s\S]*?<\/script>/)[0].replace(/<\/?script>/g, '');
+  const blocked = { configurable: true, get() { throw new Error('SecurityError'); } };
+  const window = Object.defineProperties({}, { localStorage: blocked, sessionStorage: blocked });
+  const crypto = { getRandomValues: array => globalThis.crypto.getRandomValues(array) };
+  window.crypto = crypto;
+  new Function('window', 'crypto', script)(window, crypto);
+  window.sessionStorage.setItem('a', 1);
+  assert.equal(window.sessionStorage.getItem('a'), '1');
+  assert.equal(window.localStorage.getItem('a'), null);
+  assert.match(crypto.randomUUID(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+
+  const real = memoryStorage();
+  const normal = { localStorage: real, sessionStorage: real };
+  new Function('window', 'crypto', script)(normal, crypto);
+  assert.equal(normal.sessionStorage, real);
 });

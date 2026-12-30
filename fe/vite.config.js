@@ -15,6 +15,11 @@ const versionFile = () => ({
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Older Safari and Chrome cannot parse newer JavaScript and would show an empty page. CSS keeps Vite's default.
+  build: {
+    target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'],
+    cssTarget: ['chrome107', 'edge107', 'firefox104', 'safari16'],
+  },
   define: { __BUILD_ID__: JSON.stringify(buildId) },
   plugins: [react(), tailwindcss(), versionFile()],
   base: '/devstudentlife/'

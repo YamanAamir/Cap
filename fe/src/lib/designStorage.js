@@ -21,6 +21,12 @@ export function saveDesign(id, options, accessoriesFor, storage = globalThis.ses
   try { write(withoutPhotos(options)); return 'without-photos'; } catch { return 'none'; }
 }
 
+// A design saved by an older version may miss steps that the page now needs.
+export function matchesDefaults(saved, defaults) {
+  const isObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  return isObject(saved) && Object.keys(defaults).every(step => !isObject(defaults[step]) || isObject(saved[step]));
+}
+
 export function loadDesign(id, storage = globalThis.sessionStorage) {
   try {
     const saved = JSON.parse(storage.getItem(designKey(id)));
