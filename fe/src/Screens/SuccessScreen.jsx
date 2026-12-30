@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { CheckCircle, ShoppingCart, FileText } from "lucide-react";
 import { trackEvent } from "../utils/metaPixel";
 import { pushEvent } from '../lib/tracking';
+import { clearDesigns } from '../lib/designStorage';
 
 const SuccessScreen = ({ onContinueConfiguring, handleResetModal, onClose }) => {
   const [searchParams] = useSearchParams();
@@ -30,6 +31,7 @@ const SuccessScreen = ({ onContinueConfiguring, handleResetModal, onClose }) => 
         if (!res.ok) throw new Error("Kunne ikke hente ordredetaljer");
         const data = await res.json();
         setSession(data);
+        if (data?.payment_status === 'paid') clearDesigns();
         
         if (data && data.amount_total) {
           const totalValue = data.amount_total / 100;

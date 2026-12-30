@@ -1,7 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="da" translate="no">
   <head>
     <meta charset="UTF-8" />
+    <!-- The page is Danish. Browser translation rewrites React's DOM and crashes it to a white page. -->
+    <meta name="google" content="notranslate" />
+    <script>
+      // Cached HTML from before a deploy asks for files that no longer exist: fetch the new HTML, once a minute at most.
+      window.addEventListener('error', function (event) {
+        var el = event.target, url = el && (el.src || el.href);
+        if (!url || !/^(SCRIPT|LINK)$/.test(el.tagName) || url.indexOf(location.origin + '%BASE_URL%assets/') !== 0) return;
+        try {
+          if (Date.now() - Number(sessionStorage.getItem('studentlife_asset_retry')) < 60000) return;
+          sessionStorage.setItem('studentlife_asset_retry', String(Date.now()));
+        } catch (e) { return; }
+        var reload = function () { location.reload(); };
+        fetch(location.href, { cache: 'reload' }).then(reload, reload);
+      }, true);
+    </script>
     <link rel="icon" type="image/svg+xml" href="" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
 
@@ -21,7 +36,7 @@
 
     <title>Cap Configurator</title>
   </head>
-  <body>
+  <body class="notranslate">
     <noscript>
       <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TZSBLGC9" height="0" width="0" style="display:none;visibility:hidden"></iframe>
     </noscript>
