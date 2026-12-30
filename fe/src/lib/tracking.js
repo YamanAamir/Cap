@@ -156,10 +156,15 @@ export const pushEvent = (eventName, params = {}, sourceApp = '') => {
 
   // 2. Send to GA4 / Google Ads when available
   if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
-    window.gtag('event', eventName, {
-      ...params,
-      event_category: sourceApp || 'website'
-    });
+    // Privacy extensions replace gtag; an error there must not stop the configurator.
+    try {
+      window.gtag('event', eventName, {
+        ...params,
+        event_category: sourceApp || 'website'
+      });
+    } catch (e) {
+      console.error('gtag error:', e);
+    }
   }
 
   // 3. Push to our Backend via Keepalive fetch

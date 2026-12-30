@@ -17,6 +17,7 @@ export const initPixel = () => {
 
 export const trackEvent = (event, data = {}) => {
   if (window.fbq) {
-    window.fbq('track', event, data);
+    // Privacy extensions replace fbq; an error there must not break the page.
+    try { window.fbq('track', event, data); } catch (e) { console.error('Meta Pixel error:', e); }
   }
 };

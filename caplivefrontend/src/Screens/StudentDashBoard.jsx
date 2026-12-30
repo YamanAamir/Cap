@@ -25,7 +25,7 @@ import Bows from "../Components/Bows";
 import QuoteModal from "../Components/Modal";
 import RefreshNotice from "../Components/RefreshNotice";
 import { useIdle } from "../hooks/useIdle";
-import { saveDesign, loadDesign, hasSavedAccessories } from "../lib/designStorage";
+import { saveDesign, loadDesign, matchesDefaults, hasSavedAccessories } from "../lib/designStorage";
 import { useSearchParams } from "react-router-dom";
 import { ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
 
@@ -268,8 +268,9 @@ const StudentDashboard = () => {
   const prevPackageKeyRef = useRef(null);
   const [selectedOptions, setSelectedOptions] = useState(() => {
     const saved = loadDesign(getDesignContext().design_id);
-    if (saved) { restoredDesignRef.current = true; return saved; }
-    return initialoption();
+    const defaults = initialoption();
+    if (saved && matchesDefaults(saved, defaults)) { restoredDesignRef.current = true; return saved; }
+    return defaults;
   });
   useEffect(() => {
     designSavedRef.current = saveDesign(getDesignContext().design_id, selectedOptions, prevPackageKeyRef.current);
@@ -280,6 +281,8 @@ const StudentDashboard = () => {
   const [installmentPlans, setInstallmentPlans] = useState([]);
 
   useEffect(() => {
+    // A server that never answers must not keep the customer on the spinner; a late answer is still used.
+    const giveUpWaiting = setTimeout(() => setConfigLoading(false), 15000);
     const fetchConfig = async () => {
       try {
         const res = await fetch(`${getBaseUrl()}/marketing/configurator-settings`);
@@ -306,6 +309,7 @@ const StudentDashboard = () => {
     };
     fetchConfig();
     fetchInstallmentPlans();
+    return () => clearTimeout(giveUpWaiting);
   }, []);
 
   const matchingInstallmentPlan = (packageName === 'standard' || packageName === 'basichue' || searchParams.get("installment") !== 'yes') ? undefined : installmentPlans.find(plan => {
