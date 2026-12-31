@@ -14,6 +14,8 @@ export function sendSavedDesign(options, send) {
   updateEmbroidery('back', { name: BRODERI['Navne broderi'], colorName: BRODERI.Broderifarve || 'Guld' }, force);
   updateEmbroidery('bottom', { name: BRODERI.Skolebroderi, colorName: BRODERI['Skolebroderi farve'] || 'Guld' }, force);
 
+  if (band['år']) send(`Year:${band['år']}`);
+
   const hasNoEdge = ['Glimmer', 'Shimmer'].includes(SKYGGE.Type);
   if (SKYGGE.Materiale === 'Med kant' && !hasNoEdge) send('SkyggeMateriale:Med kant');
   const shadowBand = { guld: 'skyggeband:guld', 'sølv': 'skyggeband:sølv' }[String(SKYGGE['Skyggebånd'] || '').toLowerCase()];

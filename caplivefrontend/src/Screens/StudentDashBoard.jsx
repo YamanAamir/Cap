@@ -878,11 +878,9 @@ const StudentDashboard = () => {
         send(`Flagband:${selectedOptions.BETRÆK?.Flagbånd || ""}`);
 
         // ===== EKSTRABETRÆK =====
-        send(
-          `Tilvælg:${(
-            selectedOptions.EKSTRABETRÆK?.Tilvælg || "No"
-          ).toLowerCase()}`
-        );
+        // The extra cover is only shown in its own step, as when changing steps.
+        const showExtraCover = activeMenuRef.current === "EKSTRABETRÆK" && selectedOptions.EKSTRABETRÆK?.Tilvælg === "Yes";
+        send(showExtraCover ? "Tilvælg:yes" : "Tilvælg:no");
 
         // ===== BRODERI =====
         send(`topEmbroidery:${selectedOptions.BRODERI?.["Top broderi"] || "Ingen"}`);
