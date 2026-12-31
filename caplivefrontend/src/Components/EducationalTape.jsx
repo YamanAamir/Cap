@@ -124,7 +124,6 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
         if (isApplyingText) return;
         const upperText = sanitizeEmbroideryLetters(inputEmbroideryText, 20);
         if (!upperText.trim()) return;
-        if (upperText === lastAppliedFrontTextRef.current) return;
 
         setIsApplyingText(true);
         // Yield to allow mobile browser to render button feedback
@@ -137,7 +136,7 @@ const EducationalTape = ({ selectedOptions = {}, onOptionChange, program, pakke,
                 name: upperText,
                 colorName: selectedEmbroideryColor,
                 hex: getTextColorHex(),
-            });
+            }, { force: true });
             sendToActiveIframe("broderifarve camera");
         } catch (err) {
             console.error('Error applying front embroidery:', err);

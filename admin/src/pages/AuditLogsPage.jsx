@@ -1,3 +1,4 @@
+import { hideBase64 } from '../utils/hideBase64';
 import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck, Search, RefreshCw, AlertCircle, CheckCircle2, XCircle,
@@ -65,7 +66,9 @@ const AuditLogsPage = () => {
 
   const totalPages = Math.ceil(total / limit) || 1;
 
-  const formatDetails = (details) => {
+  const formatDetails = (details) => hideBase64(formatDetailsText(details));
+
+  const formatDetailsText = (details) => {
     if (!details) return '';
     if (typeof details === 'object') {
       try {

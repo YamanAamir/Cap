@@ -1,3 +1,4 @@
+import { hideBase64 } from '../utils/hideBase64';
 import React, { useState, useEffect } from 'react';
 import {
   Webhook, Search, RefreshCw, AlertCircle, CheckCircle2, XCircle,
@@ -80,7 +81,9 @@ const WebhookLogsPage = () => {
 
   const totalPages = Math.ceil(total / limit) || 1;
 
-  const formatPayload = (payload) => {
+  const formatPayload = (payload) => hideBase64(formatPayloadText(payload));
+
+  const formatPayloadText = (payload) => {
     if (!payload) return '';
     if (typeof payload === 'object') {
       try {

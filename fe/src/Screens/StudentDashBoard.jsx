@@ -25,7 +25,9 @@ import Bows from "../Components/Bows";
 import QuoteModal from "../Components/Modal";
 import RefreshNotice from "../Components/RefreshNotice";
 import { useIdle } from "../hooks/useIdle";
-import { saveDesign, loadDesign, matchesDefaults, hasSavedAccessories } from "../lib/designStorage";
+import { saveDesign, loadDesign, matchesDefaults, hasSavedAccessories, saveSteps, loadSteps } from "../lib/designStorage";
+import { rememberDesignUrl } from "../lib/designUrl";
+import { sendSavedDesign } from "../utils/savedDesign";
 import { useParams, useSearchParams } from "react-router-dom";
 import { ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
 import { pushEvent } from "../lib/tracking";
@@ -84,11 +86,6 @@ const getInnerImagePostMessage = (options) => {
 
 const StudentDashboard = () => {
   const [activeMenu, setActiveMenu] = useState("KOKARDE");
-  // Steps the user has opened / worked on -> they keep a tick (UI only)
-  const [visitedSteps, setVisitedSteps] = useState(() => new Set(["KOKARDE"]));
-  useEffect(() => {
-    setVisitedSteps((prev) => (prev.has(activeMenu) ? prev : new Set(prev).add(activeMenu)));
-  }, [activeMenu]);
   const headerNavRef = useRef(null);
   const desktopScrollRef = useRef(null);
   const mobileScrollRef = useRef(null);
@@ -189,7 +186,6 @@ const StudentDashboard = () => {
   const [isModelLoaded, setIsModelLoaded] = useState(false);
   const [showBlurEffect, setShowBlurEffect] = useState(false);
   const [extraCoverReset, setExtraCoverReset] = useState(false);
-  const [sizeFlag, setSizeFlag] = useState(false);
 
   // Custom manual full view capture logic
   const [fullViewImages, setFullViewImages] = useState(null);
@@ -264,6 +260,16 @@ const StudentDashboard = () => {
   useEffect(() => {
     designSavedRef.current = saveDesign(`${program}_${packageName}`, selectedOptions, prevPackageKeyRef.current);
   }, [selectedOptions]);
+  // The order needs a size: after a refresh, the saved one counts.
+  const [sizeFlag, setSizeFlag] = useState(() => (selectedOptions.STØRRELSE?.['Vælg størrelse'] ?? 'No') !== 'No');
+  // Steps the user has opened / worked on -> they keep a tick (UI only)
+  const [visitedSteps, setVisitedSteps] = useState(() => new Set(["KOKARDE", ...(restoredDesignRef.current ? loadSteps(`${program}_${packageName}`) : [])]));
+  useEffect(() => {
+    setVisitedSteps((prev) => (prev.has(activeMenu) ? prev : new Set(prev).add(activeMenu)));
+  }, [activeMenu]);
+  useEffect(() => {
+    saveSteps(`${program}_${packageName}`, visitedSteps);
+  }, [visitedSteps]);
 
   const [dynamicConfig, setDynamicConfig] = useState(null);
   const [configLoading, setConfigLoading] = useState(true);
@@ -599,6 +605,7 @@ const StudentDashboard = () => {
       }]
     }, 'gradcap_configurator');
 
+    rememberDesignUrl();
     setIsQuoteModalOpen(true);
   }, [calculateTotalPrice, packageName, program]);
 
@@ -700,6 +707,12 @@ const StudentDashboard = () => {
       if (/context lost|webglcontextlost/i.test(rawStr)) setIsPreviewLost(true);
 
       if (rawStr.includes("All Models & Assets Loaded Successfully!")) {
+        // Text that arrives before the cap parts are loaded is accepted but never shown.
+        sendSavedDesign(selectedOptions, (msg) => {
+          ["preview-iframe", "preview-iframe2"].forEach((id) => {
+            document.getElementById(id)?.contentWindow?.postMessage(msg, "*");
+          });
+        });
         console.log("✅ Models loaded signal received — hiding loader in 5s");
         if (!modelLoadTimerRef.current) {
           modelLoadTimerRef.current = setTimeout(() => {

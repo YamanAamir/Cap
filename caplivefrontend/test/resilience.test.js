@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { installDomGuard } from '../src/lib/domGuard.js';
 import { shouldUpdate } from '../src/lib/freshReload.js';
 import { createIdleClock, IDLE_LIMIT_MS } from '../src/lib/idle.js';
-import { saveDesign, loadDesign, matchesDefaults, hasSavedAccessories } from '../src/lib/designStorage.js';
+import { saveDesign, loadDesign, matchesDefaults, hasSavedAccessories, saveSteps, loadSteps } from '../src/lib/designStorage.js';
 
 const memoryStorage = (quota = Infinity) => {
   const data = new Map();
@@ -103,4 +103,14 @@ test('storage and randomUUID keep working in browsers that block or miss them', 
   const normal = { localStorage: real, sessionStorage: real };
   new Function('window', 'crypto', script)(normal, crypto);
   assert.equal(normal.sessionStorage, real);
+});
+
+test('opened steps keep their tick after a refresh', () => {
+  const storage = memoryStorage();
+  assert.deepEqual(loadSteps('a', storage), []);
+  saveSteps('a', new Set(['KOKARDE', 'BRODERI']), storage);
+  assert.deepEqual(loadSteps('a', storage), ['KOKARDE', 'BRODERI']);
+  assert.deepEqual(loadSteps('b', storage), []);
+  storage.setItem('cap_design_steps_a', '{broken');
+  assert.deepEqual(loadSteps('a', storage), []);
 });
