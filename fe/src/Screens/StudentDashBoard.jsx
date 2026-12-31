@@ -27,7 +27,7 @@ import RefreshNotice from "../Components/RefreshNotice";
 import { useIdle } from "../hooks/useIdle";
 import { saveDesign, loadDesign, matchesDefaults, hasSavedAccessories, saveSteps, loadSteps } from "../lib/designStorage";
 import { rememberDesignUrl } from "../lib/designUrl";
-import { sendSavedDesign, bandMaterialMessage } from "../utils/savedDesign";
+import { sendSavedDesign, bandMaterialMessage, topEdgeMessage } from "../utils/savedDesign";
 import { useParams, useSearchParams } from "react-router-dom";
 import { ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
 import { pushEvent } from "../lib/tracking";
@@ -716,7 +716,7 @@ const StudentDashboard = () => {
       const sendDesign = (emblemDelay) => {
         // ===== BETRÆK =====
         send(`CoverColor:${selectedOptions.BETRÆK?.Farve || ""}`);
-        send(`Topkant:${selectedOptions.BETRÆK?.Topkant || ""}`);
+        send(topEdgeMessage(selectedOptions.BETRÆK?.Topkant));
         send(`Kantband:${selectedOptions.BETRÆK?.Kantbånd || ""}`);
         send(`Star:${selectedOptions.BETRÆK?.Stjerner || ""}`);
         send(`Flagband:${selectedOptions.BETRÆK?.Flagbånd || ""}`);
@@ -1027,7 +1027,7 @@ const StudentDashboard = () => {
         const iframe = document.getElementById(id);
         if (iframe?.contentWindow) {
           iframe.contentWindow.postMessage(`CoverColor:${selectedOptions.BETRÆK.Farve}`, "*");
-          iframe.contentWindow.postMessage(`Topkant:${selectedOptions.BETRÆK.Topkant}`, "*");
+          iframe.contentWindow.postMessage(topEdgeMessage(selectedOptions.BETRÆK.Topkant), "*");
           iframe.contentWindow.postMessage(`Kantband:${selectedOptions.BETRÆK.Kantbånd}`, "*");
           iframe.contentWindow.postMessage(`Star:${selectedOptions.BETRÆK.Stjerner}`, "*");
           iframe.contentWindow.postMessage(`Flagband:${selectedOptions.BETRÆK.Flagbånd}`, "*");

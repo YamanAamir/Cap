@@ -12,6 +12,11 @@ export function bandMaterialMessage(band, program) {
   return `UDDANNELSESBÅNDMateriale:${isOwnColor ? key : 'black'}:${material}`;
 }
 
+// The mobile 3D cap only knows these exact words, not "Guld" or "Sølv".
+export function topEdgeMessage(topkant) {
+  return `Topkant:${{ guld: 'Hvid guld', sølv: 'sølv' }[String(topkant || '').toLowerCase()] || 'none'}`;
+}
+
 // The parts of the design that only their own step sends to the 3D cap. Without this, a refresh or
 // coming back from the payment page shows the cap without them until the customer opens each step.
 export function sendSavedDesign(options, send) {

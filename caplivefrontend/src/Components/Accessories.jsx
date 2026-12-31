@@ -235,6 +235,8 @@ const Accessories = ({ selectedOptions = {}, onOptionChange, errors, setErrors, 
 
     const handleKorkardeTextChange = (text) => {
         updateTilbehor({ 'Ekstra korkarde Text': text });
+        // Without this the error stays after typing and blocks every other step.
+        setErrors(text.trim() || badgesSelection !== 'Yes' ? {} : { extraKokardeText: 'Ekstra korkarde tekst er påkrævet' });
         if (badgesSelection === 'Yes') {
             renderTextToCanvas(text, korkardeCanvasRef, 'KorkardeImage');
         }
@@ -271,6 +273,7 @@ const Accessories = ({ selectedOptions = {}, onOptionChange, errors, setErrors, 
         const tier = hueæskeToTier(type);
         const newTilbehor = getTilbehorForTier(tier, tilbehor);
         onOptionChange('TILBEHØR', newTilbehor);
+        setErrors({});
         syncTilbehorToIframes(newTilbehor);
         sendWithCamera(
             `Accessories Hueæske:${type.toLowerCase()}`,

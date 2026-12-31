@@ -27,7 +27,7 @@ import RefreshNotice from "../Components/RefreshNotice";
 import { useIdle } from "../hooks/useIdle";
 import { saveDesign, loadDesign, matchesDefaults, hasSavedAccessories, saveSteps, loadSteps } from "../lib/designStorage";
 import { rememberDesignUrl } from "../lib/designUrl";
-import { sendSavedDesign, bandMaterialMessage } from "../utils/savedDesign";
+import { sendSavedDesign, bandMaterialMessage, topEdgeMessage } from "../utils/savedDesign";
 import { useSearchParams } from "react-router-dom";
 import { ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
 
@@ -844,7 +844,7 @@ const StudentDashboard = () => {
       const sendDesign = (emblemDelay) => {
         // ===== BETRÆK =====
         send(`CoverColor:${selectedOptions.BETRÆK?.Farve || ""}`);
-        send(`Topkant:${selectedOptions.BETRÆK?.Topkant || ""}`);
+        send(topEdgeMessage(selectedOptions.BETRÆK?.Topkant));
         send(`Kantband:${selectedOptions.BETRÆK?.Kantbånd || ""}`);
         send(`Star:${selectedOptions.BETRÆK?.Stjerner || ""}`);
         send(`Flagband:${selectedOptions.BETRÆK?.Flagbånd || ""}`);
@@ -1151,7 +1151,7 @@ const StudentDashboard = () => {
 
     if (item.name !== "EKSTRABETRÆK") {
       sendToActiveIframe(`CoverColor:${selectedOptions.BETRÆK.Farve}`);
-      sendToActiveIframe(`Topkant:${selectedOptions.BETRÆK.Topkant}`);
+      sendToActiveIframe(topEdgeMessage(selectedOptions.BETRÆK.Topkant));
       sendToActiveIframe(`Kantband:${selectedOptions.BETRÆK.Kantbånd}`);
       sendToActiveIframe(`Star:${selectedOptions.BETRÆK.Stjerner}`);
       sendToActiveIframe(`Flagband:${selectedOptions.BETRÆK.Flagbånd}`);
