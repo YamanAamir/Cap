@@ -12,6 +12,11 @@ const select = document.getElementById('program-select');
 const goButton = document.getElementById('go-to-packages');
 
 if (popup && select && goButton) {
+  // The site declares lang="en-US"; without this, browser translation changes the Danish popup
+  // text (e.g. "Min skole er ikke på listen" became "Min skole kan ikke lytte").
+  popup.setAttribute('translate', 'no');
+  popup.classList.add('notranslate');
+  popup.lang = 'da';
   const close = () => { popup.style.display = 'none'; };
   document.querySelectorAll('.open-program-popup').forEach(btn => btn.addEventListener('click', e => {
     e.preventDefault();

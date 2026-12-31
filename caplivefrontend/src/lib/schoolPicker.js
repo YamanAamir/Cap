@@ -29,7 +29,12 @@ export function createSchoolPicker(container, { value = '', onChange = () => {} 
   }
   const id = `sl-school-${++counter}`;
   const root = document.createElement('div');
-  root.className = 'sl-school';
+  root.className = 'sl-school notranslate';
+  // School names and "Min skole er ikke på listen" are Danish names, not text to translate.
+  // studentlife.dk declares lang="en-US", so browsers offer to translate it to Danish and turned
+  // "listen" (the list) into "lytte" (to listen). translate="no" keeps the picker as written.
+  root.setAttribute('translate', 'no');
+  root.lang = 'da';
   root.innerHTML = `
     <label for="${id}">Vælg din skole *</label>
     <div class="sl-school-box">
