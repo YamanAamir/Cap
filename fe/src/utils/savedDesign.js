@@ -3,6 +3,15 @@ import { engravingImage } from './engravingImage';
 
 const isPhoto = value => typeof value === 'string' && value.startsWith('data:image');
 
+// The message for the chosen band: its own colour, or black ("Sort"), in the chosen material.
+export function bandMaterialMessage(band, program) {
+  const key = String(program || '').toLowerCase();
+  const color = String(band?.['Huebånd'] || key).toLowerCase();
+  const material = String(band?.Materiale || 'bomuld').toLowerCase();
+  const isOwnColor = color === key || (key === 'landmand' && color === 'grøn');
+  return `UDDANNELSESBÅNDMateriale:${isOwnColor ? key : 'black'}:${material}`;
+}
+
 // The parts of the design that only their own step sends to the 3D cap. Without this, a refresh or
 // coming back from the payment page shows the cap without them until the customer opens each step.
 export function sendSavedDesign(options, send) {

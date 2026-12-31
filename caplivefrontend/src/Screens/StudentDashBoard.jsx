@@ -27,7 +27,7 @@ import RefreshNotice from "../Components/RefreshNotice";
 import { useIdle } from "../hooks/useIdle";
 import { saveDesign, loadDesign, matchesDefaults, hasSavedAccessories, saveSteps, loadSteps } from "../lib/designStorage";
 import { rememberDesignUrl } from "../lib/designUrl";
-import { sendSavedDesign } from "../utils/savedDesign";
+import { sendSavedDesign, bandMaterialMessage } from "../utils/savedDesign";
 import { useSearchParams } from "react-router-dom";
 import { ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
 
@@ -695,7 +695,7 @@ const StudentDashboard = () => {
   }, [selectedOptions?.FOER, isIframeLoaded]);
 
   const sendProgramToIframe = () => {
-    const message = "UDDANNELSESBÅNDMateriale:" + program.toLowerCase() + ":bomuld";
+    const message = bandMaterialMessage(selectedOptions.UDDANNELSESBÅND, program);
     console.log("Sending message to active iframe:", message);
     sendToActiveIframe(message);
 
@@ -836,40 +836,12 @@ const StudentDashboard = () => {
       // A lost graphics context leaves the cap blank or with wrong colours until a refresh.
       if (lowerStr.includes('context lost') || lowerStr.includes('webglcontextlost')) setIsPreviewLost(true);
 
-      // Check for the model-loaded signal (string or object form)
-      if (rawStr.includes("All Models & Assets Loaded Successfully!")) {
-        // Text that arrives before the cap parts are loaded is accepted but never shown.
-        sendSavedDesign(selectedOptions, sendToActiveIframe);
-        console.log("✅ Models loaded signal received — hiding loader in 2s");
-        if (modelLoadTimerRef.current) clearTimeout(modelLoadTimerRef.current);
-        modelLoadTimerRef.current = setTimeout(() => {
-          setIsModelLoaded(true);
-        }, 2000);
-      }
+      const send = (msg) => {
+        sendToActiveIframe(msg);
+      };
 
-      if (event.data === "app:ready") {
-        console.log(
-          "Iframe ready → Sab components ke initial messages bhej rahe hain"
-        );
-
-        setIsAppReady(true);
-        setTimeout(() => setShowBlurEffect(true), 1500);
-
-        // Hide loader after initial configuration messages have had time to apply
-        if (modelLoadTimerRef.current) clearTimeout(modelLoadTimerRef.current);
-        modelLoadTimerRef.current = setTimeout(() => {
-          setIsModelLoaded(true);
-        }, 3500);
-
-        // Program bhejo
-        if (program) {
-          sendProgramToIframe();
-        }
-
-        const send = (msg) => {
-          sendToActiveIframe(msg);
-        };
-
+      // Every setting of the design except the texts and photo (see sendSavedDesign).
+      const sendDesign = (emblemDelay) => {
         // ===== BETRÆK =====
         send(`CoverColor:${selectedOptions.BETRÆK?.Farve || ""}`);
         send(`Topkant:${selectedOptions.BETRÆK?.Topkant || ""}`);
@@ -923,15 +895,7 @@ const StudentDashboard = () => {
           send(huebandMap[hb] || "Hueband:Sort");
         }
 
-        const mat = (
-          selectedOptions.UDDANNELSESBÅND?.Materiale || "bomuld"
-        ).toLowerCase();
-        const progKey = program?.toLowerCase();
-        send(
-          hb === progKey
-            ? `UDDANNELSESBÅNDMateriale:${progKey}:${mat}`
-            : `UDDANNELSESBÅNDMateriale:black:${mat}`
-        );
+        send(bandMaterialMessage(selectedOptions.UDDANNELSESBÅND, program));
 
         const hagerem = (
           selectedOptions.UDDANNELSESBÅND?.Hagerem || "shiny"
@@ -1013,12 +977,8 @@ const StudentDashboard = () => {
             : `Foer SilkType:`
         );
 
-        ////////////zeeeeeeeeeee///////////////////
-        // ===== Default Page =====
-        send("Page : 1");
-
-        // ===== KOKARDE (Bows) with 2-second delay =====
-        setTimeout(() => {
+        // ===== KOKARDE (Bows), later than the rest while the 3D cap is starting =====
+        const sendEmblem = () => {
           const kokarde = selectedOptions.KOKARDE || {};
 
           // Color
@@ -1066,7 +1026,46 @@ const StudentDashboard = () => {
           } else if (type) {
             send(type + " " + (emblem?.value || "Guld"));
           }
-        }, 1000);
+        };
+        if (emblemDelay) setTimeout(sendEmblem, emblemDelay); else sendEmblem();
+      };
+
+      // Check for the model-loaded signal (string or object form)
+      if (rawStr.includes("All Models & Assets Loaded Successfully!")) {
+        // The 3D cap ignores what arrives before its parts are loaded, so send it all again.
+        sendDesign(0);
+        sendSavedDesign(selectedOptions, send);
+        console.log("✅ Models loaded signal received — hiding loader in 2s");
+        if (modelLoadTimerRef.current) clearTimeout(modelLoadTimerRef.current);
+        modelLoadTimerRef.current = setTimeout(() => {
+          setIsModelLoaded(true);
+        }, 2000);
+      }
+
+      if (event.data === "app:ready") {
+        console.log(
+          "Iframe ready → Sab components ke initial messages bhej rahe hain"
+        );
+
+        setIsAppReady(true);
+        setTimeout(() => setShowBlurEffect(true), 1500);
+
+        // Hide loader after initial configuration messages have had time to apply
+        if (modelLoadTimerRef.current) clearTimeout(modelLoadTimerRef.current);
+        modelLoadTimerRef.current = setTimeout(() => {
+          setIsModelLoaded(true);
+        }, 3500);
+
+        // Program bhejo
+        if (program) {
+          sendProgramToIframe();
+        }
+
+        sendDesign(1000);
+
+        ////////////zeeeeeeeeeee///////////////////
+        // ===== Default Page =====
+        send("Page : 1");
       }
 
       ////////////zeeeeeeeeeee///////////////////
