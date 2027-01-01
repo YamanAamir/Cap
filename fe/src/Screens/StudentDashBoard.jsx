@@ -25,7 +25,9 @@ import Bows from "../Components/Bows";
 import QuoteModal from "../Components/Modal";
 import RefreshNotice from "../Components/RefreshNotice";
 import { useIdle } from "../hooks/useIdle";
-import { saveDesign, loadDesign, matchesDefaults, hasSavedAccessories } from "../lib/designStorage";
+import { saveDesign, loadDesign, matchesDefaults, hasSavedAccessories, saveSteps, loadSteps } from "../lib/designStorage";
+import { rememberDesignUrl } from "../lib/designUrl";
+import { sendSavedDesign, bandMaterialMessage, topEdgeMessage } from "../utils/savedDesign";
 import { useParams, useSearchParams } from "react-router-dom";
 import { ChevronUp, ChevronDown, Box, Loader2, AlertCircle, Check } from "lucide-react";
 import { pushEvent } from "../lib/tracking";
@@ -84,11 +86,6 @@ const getInnerImagePostMessage = (options) => {
 
 const StudentDashboard = () => {
   const [activeMenu, setActiveMenu] = useState("KOKARDE");
-  // Steps the user has opened / worked on -> they keep a tick (UI only)
-  const [visitedSteps, setVisitedSteps] = useState(() => new Set(["KOKARDE"]));
-  useEffect(() => {
-    setVisitedSteps((prev) => (prev.has(activeMenu) ? prev : new Set(prev).add(activeMenu)));
-  }, [activeMenu]);
   const headerNavRef = useRef(null);
   const desktopScrollRef = useRef(null);
   const mobileScrollRef = useRef(null);
@@ -189,7 +186,6 @@ const StudentDashboard = () => {
   const [isModelLoaded, setIsModelLoaded] = useState(false);
   const [showBlurEffect, setShowBlurEffect] = useState(false);
   const [extraCoverReset, setExtraCoverReset] = useState(false);
-  const [sizeFlag, setSizeFlag] = useState(false);
 
   // Custom manual full view capture logic
   const [fullViewImages, setFullViewImages] = useState(null);
@@ -264,6 +260,16 @@ const StudentDashboard = () => {
   useEffect(() => {
     designSavedRef.current = saveDesign(`${program}_${packageName}`, selectedOptions, prevPackageKeyRef.current);
   }, [selectedOptions]);
+  // The order needs a size: after a refresh, the saved one counts.
+  const [sizeFlag, setSizeFlag] = useState(() => (selectedOptions.STØRRELSE?.['Vælg størrelse'] ?? 'No') !== 'No');
+  // Steps the user has opened / worked on -> they keep a tick (UI only)
+  const [visitedSteps, setVisitedSteps] = useState(() => new Set(["KOKARDE", ...(restoredDesignRef.current ? loadSteps(`${program}_${packageName}`) : [])]));
+  useEffect(() => {
+    setVisitedSteps((prev) => (prev.has(activeMenu) ? prev : new Set(prev).add(activeMenu)));
+  }, [activeMenu]);
+  useEffect(() => {
+    saveSteps(`${program}_${packageName}`, visitedSteps);
+  }, [visitedSteps]);
 
   const [dynamicConfig, setDynamicConfig] = useState(null);
   const [configLoading, setConfigLoading] = useState(true);
@@ -599,6 +605,7 @@ const StudentDashboard = () => {
       }]
     }, 'gradcap_configurator');
 
+    rememberDesignUrl();
     setIsQuoteModalOpen(true);
   }, [calculateTotalPrice, packageName, program]);
 
@@ -625,7 +632,7 @@ const StudentDashboard = () => {
     const iframe = document.getElementById("preview-iframe");
     const iframe2 = document.getElementById("preview-iframe2");
     if (iframe && iframe.contentWindow) {
-      const message = "UDDANNELSESBÅNDMateriale:" + program.toLowerCase() + ":bomuld";
+      const message = bandMaterialMessage(selectedOptions.UDDANNELSESBÅND, program);
       console.log("Sending message to iframe:", message);
       iframe.contentWindow.postMessage(message, "*");
       if (iframe2) iframe2.contentWindow.postMessage(message, "*");
@@ -699,54 +706,25 @@ const StudentDashboard = () => {
       // A lost graphics context leaves the cap blank or with wrong colours until a refresh.
       if (/context lost|webglcontextlost/i.test(rawStr)) setIsPreviewLost(true);
 
-      if (rawStr.includes("All Models & Assets Loaded Successfully!")) {
-        console.log("✅ Models loaded signal received — hiding loader in 5s");
-        if (!modelLoadTimerRef.current) {
-          modelLoadTimerRef.current = setTimeout(() => {
-            setIsModelLoaded(true);
-          }, 5000);
-        }
-      }
+      const send = (msg) => {
+        ["preview-iframe", "preview-iframe2"].forEach((id) => {
+          document.getElementById(id)?.contentWindow?.postMessage(msg, "*");
+        });
+      };
 
-      if (event.data === "app:ready") {
-        console.log(
-          "Iframe ready → Sab components ke initial messages bhej rahe hain"
-        );
-
-        setIsAppReady(true);
-        setTimeout(() => setShowBlurEffect(true), 3000);
-
-        // Program bhejo
-        if (program) {
-          sendProgramToIframe();
-        }
-
-        const iframes = ["preview-iframe", "preview-iframe2"]
-          .map((id) => document.getElementById(id))
-          .filter(Boolean);
-
-        if (iframes.length === 0) return;
-
-        const send = (msg) => {
-          iframes.forEach((iframe) => {
-            if (iframe?.contentWindow)
-              iframe.contentWindow.postMessage(msg, "*");
-          });
-        };
-
+      // Every setting of the design except the texts and photo (see sendSavedDesign).
+      const sendDesign = (emblemDelay) => {
         // ===== BETRÆK =====
         send(`CoverColor:${selectedOptions.BETRÆK?.Farve || ""}`);
-        send(`Topkant:${selectedOptions.BETRÆK?.Topkant || ""}`);
+        send(topEdgeMessage(selectedOptions.BETRÆK?.Topkant));
         send(`Kantband:${selectedOptions.BETRÆK?.Kantbånd || ""}`);
         send(`Star:${selectedOptions.BETRÆK?.Stjerner || ""}`);
         send(`Flagband:${selectedOptions.BETRÆK?.Flagbånd || ""}`);
 
         // ===== EKSTRABETRÆK =====
-        send(
-          `Tilvælg:${(
-            selectedOptions.EKSTRABETRÆK?.Tilvælg || "No"
-          ).toLowerCase()}`
-        );
+        // The extra cover is only shown in its own step, as when changing steps.
+        const showExtraCover = activeMenuRef.current === "EKSTRABETRÆK" && selectedOptions.EKSTRABETRÆK?.Tilvælg === "Yes";
+        send(showExtraCover ? "Tilvælg:yes" : "Tilvælg:no");
 
         // ===== BRODERI =====
         send(`topEmbroidery:${selectedOptions.BRODERI?.["Top broderi"] || "Ingen"}`);
@@ -789,18 +767,7 @@ const StudentDashboard = () => {
           send(huebandMap[hb] || "Hueband:Sort");
         }
 
-        const mat = (
-          selectedOptions.UDDANNELSESBÅND?.Materiale || "bomuld"
-        ).toLowerCase();
-        const progKey = program?.toLowerCase();
-        const isProgBand = ["hhx", "htx", "stx", "hf", "eux", "eud"].includes(
-          progKey
-        );
-        send(
-          hb === progKey
-            ? `UDDANNELSESBÅNDMateriale:${progKey}:${mat}`
-            : `UDDANNELSESBÅNDMateriale:black:${mat}`
-        );
+        send(bandMaterialMessage(selectedOptions.UDDANNELSESBÅND, program));
 
         const hagerem = (
           selectedOptions.UDDANNELSESBÅND?.Hagerem || "shiny"
@@ -882,12 +849,8 @@ const StudentDashboard = () => {
             : `Foer SilkType:`
         );
 
-        ////////////zeeeeeeeeeee///////////////////
-        // ===== Default Page =====
-        send("Page : 1");
-
-        // ===== KOKARDE (Bows) with 2-second delay =====
-        setTimeout(() => {
+        // ===== KOKARDE (Bows), later than the rest while the 3D cap is starting =====
+        const sendEmblem = () => {
           const kokarde = selectedOptions.KOKARDE || {};
 
           // Color
@@ -935,7 +898,40 @@ const StudentDashboard = () => {
           } else if (type) {
             send(type + " " + (emblem?.value || "Guld"));
           }
-        }, 1000);
+        };
+        if (emblemDelay) setTimeout(sendEmblem, emblemDelay); else sendEmblem();
+      };
+
+      if (rawStr.includes("All Models & Assets Loaded Successfully!")) {
+        // The 3D cap ignores what arrives before its parts are loaded, so send it all again.
+        sendDesign(0);
+        sendSavedDesign(selectedOptions, send);
+        console.log("✅ Models loaded signal received — hiding loader in 5s");
+        if (!modelLoadTimerRef.current) {
+          modelLoadTimerRef.current = setTimeout(() => {
+            setIsModelLoaded(true);
+          }, 5000);
+        }
+      }
+
+      if (event.data === "app:ready") {
+        console.log(
+          "Iframe ready → Sab components ke initial messages bhej rahe hain"
+        );
+
+        setIsAppReady(true);
+        setTimeout(() => setShowBlurEffect(true), 3000);
+
+        // Program bhejo
+        if (program) {
+          sendProgramToIframe();
+        }
+
+        sendDesign(1000);
+
+        ////////////zeeeeeeeeeee///////////////////
+        // ===== Default Page =====
+        send("Page : 1");
       }
 
       ////////////zeeeeeeeeeee///////////////////
@@ -1031,7 +1027,7 @@ const StudentDashboard = () => {
         const iframe = document.getElementById(id);
         if (iframe?.contentWindow) {
           iframe.contentWindow.postMessage(`CoverColor:${selectedOptions.BETRÆK.Farve}`, "*");
-          iframe.contentWindow.postMessage(`Topkant:${selectedOptions.BETRÆK.Topkant}`, "*");
+          iframe.contentWindow.postMessage(topEdgeMessage(selectedOptions.BETRÆK.Topkant), "*");
           iframe.contentWindow.postMessage(`Kantband:${selectedOptions.BETRÆK.Kantbånd}`, "*");
           iframe.contentWindow.postMessage(`Star:${selectedOptions.BETRÆK.Stjerner}`, "*");
           iframe.contentWindow.postMessage(`Flagband:${selectedOptions.BETRÆK.Flagbånd}`, "*");

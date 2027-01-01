@@ -99,15 +99,16 @@ const post = (win, payload) => {
 // but once text was sent, clearing it (name '') is sent too.
 const shouldSend = (s) => s.name !== '' || s.sent;
 
-const flush = (area, onlyWindow = null) => {
+const flush = (area, onlyWindow = null, force = false) => {
     const s = state[area];
     if (!s || !shouldSend(s)) return;
 
     const targets = onlyWindow ? [onlyWindow] : liveWindows();
     if (targets.length === 0) return; // will be flushed on CAP_BRIDGE_READY
 
-    const key = `${s.name}|${toBridgeColor(area, s.colorName)}|${s.hex || ''}`;
-    if (!onlyWindow && key === s.lastKey) return; // identical to what was already sent
+    // PlayCanvas uses the colour name, not the hex value.
+    const key = `${s.name}|${toBridgeColor(area, s.colorName)}`;
+    if (!onlyWindow && !force && key === s.lastKey) return; // identical to what was already sent
 
     const payload = buildPayload(area);
     targets.forEach((w) => post(w, payload));
@@ -119,14 +120,15 @@ const flush = (area, onlyWindow = null) => {
  * Update one area and push it to PlayCanvas.
  * @param {'front'|'back'|'bottom'} area
  * @param {{ name?: string, colorName?: string, hex?: string }} patch
+ * @param {{ force?: boolean }} options force: send again even if PlayCanvas already got this text
  */
-export const updateEmbroidery = (area, patch = {}) => {
+export const updateEmbroidery = (area, patch = {}, { force = false } = {}) => {
     const s = state[area];
     if (!s) return;
     if (patch.name !== undefined) s.name = String(patch.name || '').trim();
     if (patch.colorName !== undefined) s.colorName = patch.colorName;
     if (patch.hex !== undefined) s.hex = patch.hex;
-    flush(area);
+    flush(area, null, force);
 };
 
 const handleMessage = (event) => {

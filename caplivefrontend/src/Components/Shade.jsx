@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { sendToActiveIframe } from '../utils/iframeMessenger';
 import { translateTextToArabic } from '../utils/arabicTranslator';
+import { engravingImage } from '../utils/engravingImage';
 import img1 from '../assets/shadeimages/glimmer.webp';
 import img2 from '../assets/shadeimages/none.webp';
 import img3 from '../assets/shadeimages/shade.webp';
@@ -81,72 +82,22 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
         }
     }, [selectedShadeType, pakke]);
 
-    const canvasLine1Ref = useRef(document.createElement('canvas'));
-    const canvasLine2Ref = useRef(document.createElement('canvas'));
-    const canvasLine3Ref = useRef(document.createElement('canvas'));
-
     const lastAppliedLine1Ref = useRef(selectedOptions['Skyggegravering Line 1'] || '');
     const lastAppliedLine2Ref = useRef(selectedOptions['Skyggegravering Line 2'] || '');
     const lastAppliedLine3Ref = useRef(selectedOptions['Skyggegravering Line 3'] || '');
 
-    // Updated: Now sends 1×1 transparent image when text is empty and frees memory immediately
-    const renderLineToCanvas = (text, canvasRef, messagePrefix) => {
-        const canvas = canvasRef.current;
-        const ctx = canvas.getContext("2d");
-
-        // If empty text
-        if (!text || text.trim() === "") {
-            canvas.width = 1;
-            canvas.height = 1;
-            ctx.clearRect(0, 0, 1, 1);
-            const emptyBase64 = canvas.toDataURL("image/png");
-            const message = messagePrefix + emptyBase64;
-            sendToActiveIframe(message);
-            return;
-        }
-
-        const isMobile = typeof window !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768);
-        const w = isMobile ? 1400 : 2800;
-        const h = isMobile ? 256 : 512;
-        const fontSize = isMobile ? 60 : 120;
-        const fontFamily = "Arial";
-
-        canvas.width = w;
-        canvas.height = h;
-
-        ctx.font = `${fontSize}px ${fontFamily}`;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        ctx.translate(canvas.width / 2, canvas.height / 2);
-        ctx.scale(-1, 1);
-
-        // styling
-        ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-
-        ctx.fillText(text, 0, 0);
-
-        // STEP 5 — export & immediately free canvas buffer
-        const base64Image = canvas.toDataURL("image/png");
-        canvas.width = 1;
-        canvas.height = 1;
-
-        const message = messagePrefix + base64Image;
-        sendToActiveIframe(message);
+    const sendEngravingImage = (text, messagePrefix) => {
+        sendToActiveIframe(messagePrefix + engravingImage(text));
     };
 
     const handleApplyLine1 = () => {
         const clean = inputLine1.trim();
         if (!clean) return;
-        if (clean === lastAppliedLine1Ref.current) return;
 
         lastAppliedLine1Ref.current = clean;
         setEngravingLine1(inputLine1);
         onOptionChange('Skyggegravering Line 1', inputLine1);
-        renderLineToCanvas(inputLine1, canvasLine1Ref, 'EngravingLine1Image');
+        sendEngravingImage(inputLine1, 'EngravingLine1Image');
         sendToActiveIframe(`engravingLine1:${inputLine1}`);
         sendToActiveIframe("skyggegravering camera");
     };
@@ -158,7 +109,7 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
         onOptionChange('Skyggegravering Line 1', '');
         if (lastAppliedLine1Ref.current) {
             lastAppliedLine1Ref.current = '';
-            renderLineToCanvas('', canvasLine1Ref, 'EngravingLine1Image');
+            sendEngravingImage('', 'EngravingLine1Image');
             sendToActiveIframe('engravingLine1:');
         }
     };
@@ -166,12 +117,11 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
     const handleApplyLine2 = () => {
         const clean = inputLine2.trim();
         if (!clean) return;
-        if (clean === lastAppliedLine2Ref.current) return;
 
         lastAppliedLine2Ref.current = clean;
         setEngravingLine2(inputLine2);
         onOptionChange('Skyggegravering Line 2', inputLine2);
-        renderLineToCanvas(inputLine2, canvasLine2Ref, 'EngravingLine2Image');
+        sendEngravingImage(inputLine2, 'EngravingLine2Image');
         sendToActiveIframe(`engravingLine2:${inputLine2}`);
         sendToActiveIframe("skyggegravering camera");
     };
@@ -183,7 +133,7 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
         onOptionChange('Skyggegravering Line 2', '');
         if (lastAppliedLine2Ref.current) {
             lastAppliedLine2Ref.current = '';
-            renderLineToCanvas('', canvasLine2Ref, 'EngravingLine2Image');
+            sendEngravingImage('', 'EngravingLine2Image');
             sendToActiveIframe('engravingLine2:');
         }
     };
@@ -191,12 +141,11 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
     const handleApplyLine3 = () => {
         const clean = inputLine3.trim();
         if (!clean) return;
-        if (clean === lastAppliedLine3Ref.current) return;
 
         lastAppliedLine3Ref.current = clean;
         setEngravingLine3(inputLine3);
         onOptionChange('Skyggegravering Line 3', inputLine3);
-        renderLineToCanvas(inputLine3, canvasLine3Ref, 'EngravingLine3Image');
+        sendEngravingImage(inputLine3, 'EngravingLine3Image');
         sendToActiveIframe(`engravingLine3:${inputLine3}`);
         sendToActiveIframe("skyggegravering camera");
     };
@@ -208,7 +157,7 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
         onOptionChange('Skyggegravering Line 3', '');
         if (lastAppliedLine3Ref.current) {
             lastAppliedLine3Ref.current = '';
-            renderLineToCanvas('', canvasLine3Ref, 'EngravingLine3Image');
+            sendEngravingImage('', 'EngravingLine3Image');
             sendToActiveIframe('engravingLine3:');
         }
     };
@@ -235,17 +184,17 @@ const Shade = ({ selectedOptions = {}, onOptionChange, program, visibilityConfig
     useEffect(() => {
         if (engravingLine1 && engravingLine1.trim()) {
             lastAppliedLine1Ref.current = engravingLine1.trim();
-            renderLineToCanvas(engravingLine1, canvasLine1Ref, 'EngravingLine1Image');
+            sendEngravingImage(engravingLine1, 'EngravingLine1Image');
             sendToActiveIframe(`engravingLine1:${engravingLine1}`);
         }
         if (engravingLine2 && engravingLine2.trim()) {
             lastAppliedLine2Ref.current = engravingLine2.trim();
-            renderLineToCanvas(engravingLine2, canvasLine2Ref, 'EngravingLine2Image');
+            sendEngravingImage(engravingLine2, 'EngravingLine2Image');
             sendToActiveIframe(`engravingLine2:${engravingLine2}`);
         }
         if (engravingLine3 && engravingLine3.trim()) {
             lastAppliedLine3Ref.current = engravingLine3.trim();
-            renderLineToCanvas(engravingLine3, canvasLine3Ref, 'EngravingLine3Image');
+            sendEngravingImage(engravingLine3, 'EngravingLine3Image');
             sendToActiveIframe(`engravingLine3:${engravingLine3}`);
         }
     }, []);

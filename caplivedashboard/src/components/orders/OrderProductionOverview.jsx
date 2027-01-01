@@ -147,6 +147,16 @@ const resolveFieldValue = (order, customerDetails, selectedOptions, fieldKey) =>
   return '';
 };
 
+// Uploaded photos are stored as long base64 text: show the picture instead.
+const FieldValue = ({ value }) => {
+  const text = String(value ?? '').trim();
+  if (text === '') return '—';
+  if (text.startsWith('data:image')) {
+    return <img src={text} alt="Uploaded picture" className="mt-1 h-20 w-20 rounded border border-slate-200 object-cover" />;
+  }
+  return text.startsWith('data:') ? 'Uploaded file' : text;
+};
+
 const isPositiveOption = (val) => {
   const s = String(val ?? '').trim().toLowerCase();
   return s !== '' && s !== 'no' && s !== 'nej' && s !== 'none' && s !== 'ingen' && s !== 'fravalgt' && s !== 'x';
@@ -194,7 +204,7 @@ const OrderProductionOverview = ({ order, customerDetails = {}, selectedOptions 
             return (
               <div
                 key={`${col.fieldKey}-${idx}`}
-                className={`p-2.5 rounded border text-xs flex flex-col justify-between ${
+                className={`p-2.5 rounded border text-xs flex flex-col ${
                   hasValue ? 'bg-slate-50 border-slate-200' : 'bg-white border-slate-100 opacity-70'
                 }`}
               >
@@ -202,7 +212,7 @@ const OrderProductionOverview = ({ order, customerDetails = {}, selectedOptions 
                   {idx + 1}. {col.headerLabel}
                 </span>
                 <span className={`mt-1 font-bold break-words ${hasValue ? 'text-slate-900' : 'text-slate-400 italic'}`}>
-                  {String(rawVal || '').trim() !== '' ? String(rawVal) : '—'}
+                  <FieldValue value={rawVal} />
                 </span>
               </div>
             );
@@ -263,7 +273,7 @@ const OrderProductionOverview = ({ order, customerDetails = {}, selectedOptions 
                   {active ? (
                     <span className="inline-flex items-center gap-1 font-bold text-blue-800">
                       <CheckCircle2 className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-                      {String(val)}
+                      <FieldValue value={val} />
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-slate-400 font-medium">

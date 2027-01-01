@@ -120,7 +120,6 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
         if (isApplyingName) return;
         const clean = sanitizeEmbroideryLetters(inputNameText, 26);
         if (!clean.trim()) return;
-        if (clean === lastAppliedNameRef.current) return;
 
         setIsApplyingName(true);
         await new Promise(r => setTimeout(r, 10));
@@ -132,7 +131,7 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
                 name: clean,
                 colorName: selectedNameEmbroideryColor,
                 hex: getNameColorHex(),
-            });
+            }, { force: true });
             sendToActiveIframe("name camera");
             cameraTriggers.current["name_text"] = true;
         } catch (err) {
@@ -165,7 +164,6 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
         if (ingenButton || isApplyingSchool) return;
         const clean = sanitizeEmbroideryLetters(inputSchoolText, 35);
         if (!clean.trim()) return;
-        if (clean === lastAppliedSchoolRef.current) return;
 
         setIsApplyingSchool(true);
         await new Promise(r => setTimeout(r, 10));
@@ -177,7 +175,7 @@ const Embroidery = ({ selectedOptions = {}, onOptionChange, program, pakke, visi
                 name: clean,
                 colorName: selectedSchoolEmbroideryColor,
                 hex: getSchoolColorHex(),
-            });
+            }, { force: true });
             sendToActiveIframe("school camera");
             cameraTriggers.current["school_text"] = true;
         } catch (err) {
